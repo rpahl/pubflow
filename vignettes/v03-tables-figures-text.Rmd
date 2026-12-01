@@ -418,7 +418,7 @@ A text can also refer to a section: `pub_section("Methods", ..., id = "methods")
 gets an id (unique among the ids of all sections, tables and figures), and
 `@sec:methods` in a text stands for its number only, such as "3.5", so the text
 says what it is: "see chapter @sec:methods". The section needs a number in every
-format: it and its parents are numbered, and it is no deeper than level 5. In
+format: it and its parents are numbered, and it is no deeper than level 4. In
 Word the reference is a field that shows the heading's number.
 
 A reference that can't be resolved (unknown id, missing caption, unnumbered

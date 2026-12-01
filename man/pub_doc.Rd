@@ -42,8 +42,8 @@ dropped (\code{"drop"}, default), kept (\code{"keep"}) or an error is signalled 
 
 \item{id}{\code{character(1)} name of the section for cross-references: \verb{@sec:<id>} in a
 text shows the section's number (see \code{\link[=pub_text]{pub_text()}}); \code{NULL} (default): none.
-Letters, digits, \verb{_} and \code{-}, starting with a letter; unique among the ids of the
-document's sections, tables and figures.}
+Letters, digits, \verb{_} and \code{-}, starting with a letter and ending with a letter or
+digit; unique among the ids of the document's sections, tables and figures.}
 }
 \value{
 A \code{pub_doc} or \code{pub_section} object.

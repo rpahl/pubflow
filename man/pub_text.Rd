@@ -50,7 +50,7 @@ text says what it is: "see chapter @sec:methods". In Word they are cross-referen
 fields.
 \itemize{
 \item The figure or table needs a caption (only captions are numbered), the section a
-number (numbered, up to level 5), and the \code{id} must be unique in the document.
+number (numbered, up to level 4), and the \code{id} must be unique in the document.
 \item References in code, math, placeholders, links and image descriptions stay text, as
 do \verb{\\@fig:x} and \code{a@fig:x}.
 \item A reference that can't be resolved is an error in \code{\link[=pub_render]{pub_render()}} and

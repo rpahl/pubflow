@@ -39,7 +39,7 @@
 #' fields.
 #'
 #' * The figure or table needs a caption (only captions are numbered), the section a
-#'   number (numbered, up to level 5), and the `id` must be unique in the document.
+#'   number (numbered, up to level 4), and the `id` must be unique in the document.
 #' * References in code, math, placeholders, links and image descriptions stay text, as
 #'   do `\@fig:x` and `a@fig:x`.
 #' * A reference that can't be resolved is an error in [pub_render()] and

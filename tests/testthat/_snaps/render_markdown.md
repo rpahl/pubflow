@@ -516,7 +516,7 @@
       
       &lt;b>not bold&lt;/b> and `x`\{=latex}
       
-      See `#ref(<ab>)`{=typst} and `#ref(<points>)`{=typst}, not `@fig:points`.
+      See `#ref(<ab>);`{=typst} and `#ref(<points>);`{=typst}, not `@fig:points`.
       
       $$
       \frac{a}{b}

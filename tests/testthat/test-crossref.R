@@ -26,7 +26,7 @@ describe(".ref_state()", {
         expect_named(state$targets, c("a", "b"))
         expect_identical(
             state$targets$b,
-            list(type = "figure", numbered = FALSE, index = 2L)
+            list(type = "figure", numbered = FALSE, why = "has no caption", index = 2L)
         )
         expect_identical(state$problems, character())
     })
@@ -58,18 +58,27 @@ describe(".ref_state()", {
                 l2 = TRUE,
                 l3 = TRUE,
                 l4 = TRUE,
-                l5 = TRUE,
+                l5 = FALSE,
                 l6 = FALSE
             )
         )
         expect_identical(state$targets$a$type, "section")
+        why <- unlist(lapply(state$targets, `[[`, "why"))
+        expect_identical(
+            why[c("f", "u", "v", "l5", "l6")],
+            c(
+                f = "is in the front matter",
+                u = "is unnumbered",
+                v = "is in an unnumbered section",
+                l5 = "is deeper than level 4",
+                l6 = "is deeper than level 4"
+            )
+        )
         unnumbered <- .ref_state(NULL, nodes, list(), numbered = FALSE)
-        expect_false(any(vapply(
-            unnumbered$targets[c("a", "b")],
-            `[[`,
-            TRUE,
-            "numbered"
-        )))
+        expect_identical(
+            unnumbered$targets$b$why,
+            "is in a document without section numbers"
+        )
     })
 
     it("reports an id shared by a section and a table", {
@@ -229,7 +238,7 @@ describe("references in texts", {
         expect_identical(
             sections$problems,
             c(
-                "`@sec:u`: the section 'u' is unnumbered or deeper than level 5.",
+                "`@sec:u`: the section 'u' is unnumbered, so it has no number.",
                 "`@sec:t`: 't' is a table.",
                 "`@fig:s`: 's' is a section."
             )
@@ -240,7 +249,7 @@ describe("references in texts", {
         )
         expect_identical(
             .ref_converter(sections, "typst")("@sec:s"),
-            "`#ref(<s>, supplement: none)`{=typst}"
+            "`#ref(<s>, supplement: none);`{=typst}"
         )
         expect_identical(.ref_converter(sections, "md")("@sec:s"), .ref_marker("s"))
     })
@@ -252,7 +261,7 @@ describe("references in texts", {
         )
         expect_identical(
             .ref_converter(state, "typst")("@fig:f"),
-            "`#ref(<f>)`{=typst}"
+            "`#ref(<f>);`{=typst}"
         )
         for (target in c("html", "docx", "md")) {
             expect_identical(.ref_converter(state, target)("@fig:f"), .ref_marker("f"))
@@ -603,7 +612,10 @@ describe("cross-references in documents", {
 
 describe("section references in documents", {
     doc <- pub_doc(
-        pub_section("Intro", pub_text("See chapter @sec:dev and @fig:trend.")),
+        pub_section(
+            "Intro",
+            pub_text("See chapter @sec:dev and @fig:trend. Also @sec:dev[1].")
+        ),
         pub_section(
             "Study",
             pub_section("Data", pub_text("Data")),
@@ -659,7 +671,7 @@ describe("section references in documents", {
                 dir,
                 spec = pub_report_spec("md", front_matter = front)
             ),
-            "the section 'cover' is unnumbered",
+            "the section 'cover' is in the front matter",
             class = "pubflow_render_error"
         )
         expect_error(
@@ -689,7 +701,7 @@ describe("section references in documents", {
 
         expect_error(
             pub_markdown(bad, "md", dir),
-            "the section 'annex' is unnumbered",
+            "the section 'annex' is unnumbered, so",
             class = "pubflow_render_error"
         )
         expect_error(
@@ -699,7 +711,7 @@ describe("section references in documents", {
                 dir,
                 spec = pub_report_spec("md", number_sections = FALSE)
             ),
-            "the section 'dev' is unnumbered",
+            "the section 'dev' is in a document without section numbers",
             class = "pubflow_render_error"
         )
         skip_if_no_pandoc()
@@ -710,7 +722,7 @@ describe("section references in documents", {
                 file = withr::local_tempfile(fileext = ".docx"),
                 spec = pub_report_spec("docx", number_sections = FALSE)
             ),
-            "the section 'dev' is unnumbered",
+            "the section 'dev' is in a document without section numbers",
             class = "pubflow_render_error"
         )
     })
@@ -727,10 +739,11 @@ describe("section references in documents", {
             refs$instr,
             c(
                 " REF _Ref_pubflow_1 \\w \\h \\* MERGEFORMAT ",
-                " REF _Ref_pubflow_2 \\h \\* MERGEFORMAT "
+                " REF _Ref_pubflow_2 \\h \\* MERGEFORMAT ",
+                " REF _Ref_pubflow_1 \\w \\h \\* MERGEFORMAT "
             )
         )
-        expect_identical(refs$result, c("2.2", "Figure 1"))
+        expect_identical(refs$result, c("2.2", "Figure 1", "2.2"))
         mark <- xml2::xml_find_first(
             xml,
             "//w:bookmarkStart[@w:name = '_Ref_pubflow_1']",
@@ -769,5 +782,6 @@ describe("section references in documents", {
         )
 
         expect_match(pdf_text(path), "See chapter 2.2 and Figure 1.", fixed = TRUE)
+        expect_match(pdf_text(path), "Also 2.2[1].", fixed = TRUE)
     })
 })

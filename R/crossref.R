@@ -33,13 +33,17 @@
 #' @param body list of nodes of the body.
 #' @param labels words for numbered captions (`list(table, figure)`).
 #' @param numbered `FALSE`: the sections of the body are unnumbered.
-#' @return an environment with `targets` (named by id: `list(type, numbered, index)`,
-#'   only ids used once), `numbers` (named `character`), `labels` and `problems`.
+#' @return an environment with `targets` (named by id: `list(type, numbered, why,
+#'   index)`, only ids used once), `numbers` (named `character`), `labels` and
+#'   `problems`.
 #' @noRd
 .ref_state <- function(front, body, labels, numbered = TRUE) {
     found <- c(
-        .ref_targets(front, numbered = FALSE),
-        .ref_targets(body, numbered = numbered)
+        .ref_targets(front, why = "is in the front matter"),
+        .ref_targets(
+            body,
+            why = if (!numbered) "is in a document without section numbers"
+        )
     )
     ids <- vapply(found, `[[`, character(1), "id")
     counts <- table(ids)
@@ -53,9 +57,7 @@
     )
     unique <- !ids %in% names(counts)[counts > 1L]
     state$targets <- rlang::set_names(
-        lapply(which(unique), \(i) {
-            list(type = found[[i]]$type, numbered = found[[i]]$numbered, index = i)
-        }),
+        lapply(which(unique), \(i) c(found[[i]][-1L], index = i)),
         ids[unique]
     )
     state$duplicated <- names(counts)[counts > 1L]
@@ -64,33 +66,43 @@
 
 #' Sections, tables and figures with an id, in document order
 #'
-#' A section has a number if it and its ancestors are numbered, up to level 5: Word,
-#' LaTeX and Typst number no deeper headings. A table or figure has one if it has a
-#' caption.
+#' A section has a number if it and its ancestors are numbered, up to level 4: Word,
+#' LaTeX and Typst write deeper headings as level-5 headings, so a level-5 section's
+#' number there depends on the deeper sections before it. A table or figure has one if
+#' it has a caption.
 #' @param nodes list of nodes (sections are searched).
-#' @param numbered `TRUE` if the parent of the nodes is numbered.
+#' @param why `character(1)` why the sections of the nodes have no number, or `NULL`.
 #' @param level `integer(1)` section level of the nodes.
-#' @return list of `list(id, type, numbered)`.
+#' @return list of `list(id, type, numbered, why)` (`why`: the reason a target has no
+#'   number, for the problem message).
 #' @noRd
-.ref_targets <- function(nodes, numbered, level = 1L) {
+.ref_targets <- function(nodes, why = NULL, level = 1L) {
     found <- lapply(nodes, \(x) {
         if (inherits(x, "pub_section")) {
-            isNumbered <- numbered && x$numbered
+            own <- why %||% if (!x$numbered) "is unnumbered"
+            reason <- own %||% if (level > 4L) "is deeper than level 4"
+            inner <- if (!is.null(own) && is.null(why)) {
+                "is in an unnumbered section"
+            } else {
+                why
+            }
             c(
                 if (!is.null(x$id)) {
                     list(list(
                         id = x$id,
                         type = "section",
-                        numbered = isNumbered && level <= 5L
+                        numbered = is.null(reason),
+                        why = reason
                     ))
                 },
-                .ref_targets(x$children, isNumbered, level + 1L)
+                .ref_targets(x$children, inner, level + 1L)
             )
         } else if (x$type %in% c("table", "figure") && !is.null(x$meta[["id"]])) {
             list(list(
                 id = x$meta[["id"]],
                 type = x$type,
-                numbered = !is.null(x$meta[["caption"]])
+                numbered = !is.null(x$meta[["caption"]]),
+                why = "has no caption"
             ))
         }
     })
@@ -236,12 +248,13 @@
     } else if (target$type != type) {
         sprintf("`%s`: '%s' is a %s.", match, id, target$type)
     } else if (!target$numbered) {
-        why <- if (type == "section") {
-            "is unnumbered or deeper than level 5"
-        } else {
-            "has no caption, so it has no number"
-        }
-        sprintf("`%s`: the %s '%s' %s.", match, type, id, why)
+        sprintf(
+            "`%s`: the %s '%s' %s, so it has no number.",
+            match,
+            type,
+            id,
+            target$why
+        )
     }
     if (!is.null(problem)) {
         state$problems <- c(state$problems, problem)
@@ -282,7 +295,7 @@
             ),
             typst = .md_raw_inline(
                 sprintf(
-                    "#ref(<%s>%s)",
+                    "#ref(<%s>%s);",
                     ref$id,
                     if (ref$type == "section") ", supplement: none" else ""
                 ),

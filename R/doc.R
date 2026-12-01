@@ -107,8 +107,8 @@
 #'   unnumbered).
 #' @param id `character(1)` name of the section for cross-references: `@sec:<id>` in a
 #'   text shows the section's number (see [pub_text()]); `NULL` (default): none.
-#'   Letters, digits, `_` and `-`, starting with a letter; unique among the ids of the
-#'   document's sections, tables and figures.
+#'   Letters, digits, `_` and `-`, starting with a letter and ending with a letter or
+#'   digit; unique among the ids of the document's sections, tables and figures.
 #' @param landscape `TRUE`: the section is placed on landscape pages (DOCX, PDF).
 #' @param page_break `NULL`: level-1 sections start on a new page in paged formats;
 #'   `TRUE`/`FALSE` override this.
