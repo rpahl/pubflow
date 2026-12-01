@@ -11,7 +11,7 @@ builder checks in the same way."><meta property="og:image" content="https://rpah
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9064</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9065</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -97,8 +97,11 @@ report. It is highlighted in every format, so it is not overlooked.</p>
 
 <p><code>@fig:&lt;id&gt;</code> and <code>@tab:&lt;id&gt;</code> refer to the figure or table with that <code>id</code> (see
 <code><a href="pub_meta.html">pub_meta()</a></code> and <code><a href="pub_figure.html">pub_figure()</a></code>) and become a link "Figure 1" or "Table 2". The word
-is set by <code>labels</code> in the report spec. In Word they are cross-reference fields.</p><ul><li><p>The figure or table needs a caption (only captions are numbered) and its <code>id</code> must
-be unique in the document.</p></li>
+is set by <code>labels</code> in the report spec. <code>@sec:&lt;id&gt;</code> refers to the section with that
+<code>id</code> (see <code><a href="pub_doc.html">pub_section()</a></code>) and becomes a link showing its number only ("3.5"), so the
+text says what it is: "see chapter @sec:methods". In Word they are cross-reference
+fields.</p><ul><li><p>The figure or table needs a caption (only captions are numbered), the section a
+number (numbered, up to level 4), and the <code>id</code> must be unique in the document.</p></li>
 <li><p>References in code, math, placeholders, links and image descriptions stay text, as
 do <code>\@fig:x</code> and <code>a@fig:x</code>.</p></li>
 <li><p>A reference that can't be resolved is an error in <code><a href="pub_render.html">pub_render()</a></code> and

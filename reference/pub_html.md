@@ -111,9 +111,9 @@ they are unchanged:
 
 Cross-references in texts (see
 [`pub_text()`](https://rpahl.github.io/pubflow/reference/pub_text.md))
-link to their figure or table. A reference that can't be resolved is
-marked in the HTML and gives a `pubflow_render_warning`, so a draft
-still displays. On the other hand,
+link to their section, figure or table. A reference that can't be
+resolved is marked in the HTML and gives a `pubflow_render_warning`, so
+a draft still displays. On the other hand,
 [`pub_render()`](https://rpahl.github.io/pubflow/reference/pub_render.md)
 never allows undefined references and stops with an error instead.
 

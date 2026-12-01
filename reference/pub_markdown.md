@@ -94,7 +94,7 @@ passes it to pandoc as metadata.
 - Cross-references in texts (see
   [`pub_text()`](https://rpahl.github.io/pubflow/reference/pub_text.md))
   become Word cross-reference fields, LaTeX or Typst references or, for
-  `"md"`, the label and number.
+  `"md"`, the label and number (a section's number only).
 
 ### Math in PDFs
 

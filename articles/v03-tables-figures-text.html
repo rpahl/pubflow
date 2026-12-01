@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9064</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9065</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,7 +74,7 @@
 
 
 
-<link href="v03-tables-figures-text_files/pubflow-doc-0.0.0.9064/pubflow-doc.css" rel="stylesheet">
+<link href="v03-tables-figures-text_files/pubflow-doc-0.0.0.9065/pubflow-doc.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script><div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Tables, figures and text</h1>
@@ -746,9 +746,17 @@ fields. The word before the number (“Table”, “Figure”) comes from the
 titles and table cells show <code>@fig:x</code> as it is. Text in code,
 math, placeholders and links is left alone, as are <code>\@fig:x</code>
 and <code>a@fig:x</code>.</p>
-<p>A reference that can’t be resolved (unknown id, missing caption, a
-duplicate id) is an error when you write a report with
-<code><a href="../reference/pub_render.html">pub_render()</a></code>, listing all problems, so that a broken
+<p>A text can also refer to a section:
+<code>pub_section("Methods", ..., id = "methods")</code> gets an id
+(unique among the ids of all sections, tables and figures), and
+<code>@sec:methods</code> in a text stands for its number only, such as
+“3.5”, so the text says what it is: “see chapter <span class="citation">@sec:methods</span>”. The section needs a number in
+every format: it and its parents are numbered, and it is no deeper than
+level 4. In Word the reference is a field that shows the heading’s
+number.</p>
+<p>A reference that can’t be resolved (unknown id, missing caption,
+unnumbered section, a duplicate id) is an error when you write a report
+with <code><a href="../reference/pub_render.html">pub_render()</a></code>, listing all problems, so that a broken
 reference never goes unnoticed. <code><a href="../reference/pub_html.html">pub_html()</a></code> and the viewer
 only warn and show the reference as marked text, so that a draft still
 displays:</p>
@@ -756,8 +764,8 @@ displays:</p>
 <code class="sourceCode R"><span><span class="va">broken</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pub_text.html">pub_text</a></span><span class="op">(</span><span class="st">"See @fig:missing."</span><span class="op">)</span></span>
 <span><span class="va">html</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pub_html.html">pub_html</a></span><span class="op">(</span><span class="fu"><a href="../reference/pub_doc.html">pub_doc</a></span><span class="op">(</span><span class="va">broken</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co"># Warning: Can't resolve the cross-references of the document.</span></span>
-<span><span class="co"># <span style="color: #BB0000;">✖</span> `@fig:missing`: no table or figure has the id 'missing'.</span></span>
-<span><span class="co"># <span style="color: #0000BB;">ℹ</span> References (`@fig:&lt;id&gt;`, `@tab:&lt;id&gt;`) need one captioned item with the id.</span></span></code></pre></div>
+<span><span class="co"># <span style="color: #BB0000;">✖</span> `@fig:missing`: no section, table or figure has the id 'missing'.</span></span>
+<span><span class="co"># <span style="color: #0000BB;">ℹ</span> References (`@sec:&lt;id&gt;`, `@fig:&lt;id&gt;`, `@tab:&lt;id&gt;`) need one numbered section or captioned item with the id.</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="where-next">Where next<a class="anchor" aria-label="anchor" href="#where-next"></a>

@@ -17,7 +17,8 @@ pub_section(
   numbered = TRUE,
   landscape = FALSE,
   page_break = NULL,
-  on_empty = c("drop", "keep", "stop")
+  on_empty = c("drop", "keep", "stop"),
+  id = NULL
 )
 ```
 
@@ -63,6 +64,15 @@ pub_section(
   when an empty section is placed into a document or section, it is
   dropped (`"drop"`, default), kept (`"keep"`) or an error is signalled
   (`"stop"`).
+
+- id:
+
+  `character(1)` name of the section for cross-references: `@sec:<id>`
+  in a text shows the section's number (see
+  [`pub_text()`](https://rpahl.github.io/pubflow/reference/pub_text.md));
+  `NULL` (default): none. Letters, digits, `_` and `-`, starting with a
+  letter and ending with a letter or digit; unique among the ids of the
+  document's sections, tables and figures.
 
 ## Value
 

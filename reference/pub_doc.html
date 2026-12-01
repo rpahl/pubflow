@@ -13,7 +13,7 @@ steps, and then a layout step arranges them into sections (see Examples)."><meta
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9064</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9065</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,7 +71,8 @@ steps, and then a <em>layout step</em> arranges them into sections (see Examples
 <span>  numbered <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  landscape <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  page_break <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  on_empty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"drop"</span>, <span class="st">"keep"</span>, <span class="st">"stop"</span><span class="op">)</span></span>
+<span>  on_empty <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"drop"</span>, <span class="st">"keep"</span>, <span class="st">"stop"</span><span class="op">)</span>,</span>
+<span>  id <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -117,6 +118,13 @@ unnumbered).</p></dd>
 <dt id="arg-on-empty">on_empty<a class="anchor" aria-label="anchor" href="#arg-on-empty"></a></dt>
 <dd><p>when an empty section is placed into a document or section, it is
 dropped (<code>"drop"</code>, default), kept (<code>"keep"</code>) or an error is signalled (<code>"stop"</code>).</p></dd>
+
+
+<dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
+<dd><p><code>character(1)</code> name of the section for cross-references: <code>@sec:&lt;id&gt;</code> in a
+text shows the section's number (see <code><a href="pub_text.html">pub_text()</a></code>); <code>NULL</code> (default): none.
+Letters, digits, <code>_</code> and <code>-</code>, starting with a letter and ending with a letter or
+digit; unique among the ids of the document's sections, tables and figures.</p></dd>
 
 </dl></div>
     <div class="section level2">

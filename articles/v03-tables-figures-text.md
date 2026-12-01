@@ -538,8 +538,17 @@ Only texts contain references; captions, titles and table cells show
 `@fig:x` as it is. Text in code, math, placeholders and links is left
 alone, as are `\@fig:x` and `a@fig:x`.
 
-A reference that can’t be resolved (unknown id, missing caption, a
-duplicate id) is an error when you write a report with
+A text can also refer to a section:
+`pub_section("Methods", ..., id = "methods")` gets an id (unique among
+the ids of all sections, tables and figures), and `@sec:methods` in a
+text stands for its number only, such as “3.5”, so the text says what it
+is: “see chapter @sec:methods”. The section needs a number in every
+format: it and its parents are numbered, and it is no deeper than level
+4. In Word the reference is a field that shows the heading’s number.
+
+A reference that can’t be resolved (unknown id, missing caption,
+unnumbered section, a duplicate id) is an error when you write a report
+with
 [`pub_render()`](https://rpahl.github.io/pubflow/reference/pub_render.md),
 listing all problems, so that a broken reference never goes unnoticed.
 [`pub_html()`](https://rpahl.github.io/pubflow/reference/pub_html.md)
@@ -550,8 +559,8 @@ a draft still displays:
 `broken`` ``<-`` `[`pub_text`](https://rpahl.github.io/pubflow/reference/pub_text.md)`(``"See @fig:missing."``)`\
 `html`` ``<-`` `[`pub_html`](https://rpahl.github.io/pubflow/reference/pub_html.md)`(`[`pub_doc`](https://rpahl.github.io/pubflow/reference/pub_doc.md)`(``broken``)``)`\
 `# Warning: Can't resolve the cross-references of the document.`\
-`# ``✖```  `@fig:missing`: no table or figure has the id 'missing'. ``\
-`# ``ℹ```  References (`@fig:<id>`, `@tab:<id>`) need one captioned item with the id. ``
+`# ``✖```  `@fig:missing`: no section, table or figure has the id 'missing'. ``\
+`# ``ℹ```  References (`@sec:<id>`, `@fig:<id>`, `@tab:<id>`) need one numbered section or captioned item with the id. ``
 
 ## Where next
 
