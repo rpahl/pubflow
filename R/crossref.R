@@ -25,6 +25,48 @@
     rlang::is_string(x) && grepl(paste0("^", .ref_id_pattern(), "\\z"), x, perl = TRUE)
 }
 
+#' The rule of `.ref_id_pattern()` in words, for error messages
+#' @noRd
+.ref_id_rule <- function() {
+    paste(
+        "a string of letters, digits, `_` and `-` that starts with a letter and ends",
+        "with a letter or digit"
+    )
+}
+
+#' Kinds of targets, named by type: prefix of their references, whether a reference
+#' shows the caption label before the number, and the LaTeX name and Typst arguments
+#' of the engine reference. A section reference shows its number only.
+#' @noRd
+.ref_types <- function() {
+    list(
+        figure = list(
+            prefix = "fig",
+            label = TRUE,
+            latex = "\\figurename~",
+            typst = ""
+        ),
+        table = list(prefix = "tab", label = TRUE, latex = "\\tablename~", typst = ""),
+        section = list(
+            prefix = "sec",
+            label = FALSE,
+            latex = "",
+            typst = ", supplement: none"
+        )
+    )
+}
+
+.ref_prefixes <- function() {
+    vapply(.ref_types(), `[[`, character(1), "prefix")
+}
+
+#' Section number as shown: `"3.5"`
+#' @param number `integer` parts of the number.
+#' @noRd
+.section_number <- function(number) {
+    paste(number, collapse = ".")
+}
+
 #' Cross-reference state of a document: its targets, the numbers given in the walk and
 #' the problems found
 #'
@@ -47,29 +89,34 @@
     )
     ids <- vapply(found, `[[`, character(1), "id")
     counts <- table(ids)
+    duplicated <- names(counts)[counts > 1L]
     state <- new.env(parent = emptyenv())
     state$labels <- labels
     state$numbers <- character()
     state$problems <- sprintf(
         "The id '%s' is used by %d items; ids must be unique in a document.",
-        names(counts)[counts > 1L],
-        counts[counts > 1L]
+        duplicated,
+        counts[duplicated]
     )
-    unique <- !ids %in% names(counts)[counts > 1L]
+    unique <- !ids %in% duplicated
     state$targets <- rlang::set_names(
-        lapply(which(unique), \(i) c(found[[i]][-1L], index = i)),
+        lapply(which(unique), \(i) {
+            target <- found[[i]]
+            target$id <- NULL
+            c(target, index = i)
+        }),
         ids[unique]
     )
-    state$duplicated <- names(counts)[counts > 1L]
+    state$duplicated <- duplicated
     state
 }
 
 #' Sections, tables and figures with an id, in document order
 #'
-#' A section has a number if it and its ancestors are numbered, up to level 4: Word,
-#' LaTeX and Typst write deeper headings as level-5 headings, so a level-5 section's
-#' number there depends on the deeper sections before it. A table or figure has one if
-#' it has a caption.
+#' A section has a number if it and its ancestors are numbered, above the deepest
+#' heading level of Word, LaTeX and Typst (`.max_heading_level()`): they write deeper
+#' headings at that level, so a section's number there depends on the deeper sections
+#' before it. A table or figure has one if it has a caption.
 #' @param nodes list of nodes (sections are searched).
 #' @param why `character(1)` why the sections of the nodes have no number, or `NULL`.
 #' @param level `integer(1)` section level of the nodes.
@@ -79,13 +126,13 @@
 .ref_targets <- function(nodes, why = NULL, level = 1L) {
     found <- lapply(nodes, \(x) {
         if (inherits(x, "pub_section")) {
-            own <- why %||% if (!x$numbered) "is unnumbered"
-            reason <- own %||% if (level > 4L) "is deeper than level 4"
-            inner <- if (!is.null(own) && is.null(why)) {
-                "is in an unnumbered section"
-            } else {
-                why
-            }
+            reason <- why %||%
+                if (!x$numbered) {
+                    "is unnumbered"
+                } else if (level >= .max_heading_level()) {
+                    sprintf("is deeper than level %d", .max_heading_level() - 1L)
+                }
+            inner <- why %||% if (!x$numbered) "is in an unnumbered section"
             c(
                 if (!is.null(x$id)) {
                     list(list(
@@ -133,12 +180,14 @@
 
 #' Record the number the walk gave a target
 #' @param number `integer`: a caption number or the parts of a section number.
+#' @return the target (`.ref_anchor()`) or `NULL`, invisibly.
 #' @noRd
 .ref_number <- function(state, meta, type, number) {
-    if (!is.null(.ref_anchor(state, meta, type))) {
-        state$numbers[[meta[["id"]]]] <- paste(number, collapse = ".")
+    target <- .ref_anchor(state, meta, type)
+    if (!is.null(target)) {
+        state$numbers[[meta[["id"]]]] <- .section_number(number)
     }
-    invisible(state)
+    invisible(target)
 }
 
 # ------------------
@@ -158,7 +207,7 @@
 #' @return `text` with tokens.
 #' @noRd
 .protect_refs <- function(text, store, convert, context = NULL) {
-    if (is.null(convert) || !grepl("@(fig|tab|sec):", text, perl = TRUE)) {
+    if (is.null(convert) || !grepl(.ref_prefix_pattern(), text, perl = TRUE)) {
         return(text)
     }
     lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
@@ -187,7 +236,11 @@
 #' Pattern of a reference
 #' @noRd
 .ref_pattern <- function() {
-    paste0("@(fig|tab|sec):(", .ref_id_pattern(), ")")
+    paste0(.ref_prefix_pattern(), "(", .ref_id_pattern(), ")")
+}
+
+.ref_prefix_pattern <- function() {
+    sprintf("@(%s):", paste(.ref_prefixes(), collapse = "|"))
 }
 
 #' Replace the references in text nodes of a line by tokens
@@ -238,7 +291,7 @@
 #' @noRd
 .ref_resolve <- function(match, state) {
     prefix <- sub("^@([a-z]+):.*", "\\1", match)
-    type <- c(fig = "figure", tab = "table", sec = "section")[[prefix]]
+    type <- names(.ref_prefixes())[.ref_prefixes() == prefix]
     id <- sub("^@[a-z]+:", "", match)
     target <- state$targets[[id]]
     problem <- if (id %in% state$duplicated) {
@@ -281,24 +334,15 @@
                 .escape_inline(match)
             ))
         }
-        name <- switch(
-            ref$type,
-            table = "\\tablename~",
-            figure = "\\figurename~",
-            section = ""
-        )
+        kind <- .ref_types()[[ref$type]]
         switch(
             target,
             latex = .md_raw_inline(
-                sprintf("\\hyperref[%s]{%s\\ref*{%s}}", ref$id, name, ref$id),
+                sprintf("\\hyperref[%s]{%s\\ref*{%s}}", ref$id, kind$latex, ref$id),
                 "latex"
             ),
             typst = .md_raw_inline(
-                sprintf(
-                    "#ref(<%s>%s);",
-                    ref$id,
-                    if (ref$type == "section") ", supplement: none" else ""
-                ),
+                sprintf("#ref(<%s>%s);", ref$id, kind$typst),
                 "typst"
             ),
             .ref_marker(ref$id)
@@ -333,9 +377,9 @@
     for (marker in markers) {
         id <- sub(pattern, "\\1", marker, perl = TRUE)
         item <- state$targets[[id]]
-        isSection <- item$type == "section"
+        hasLabel <- .ref_types()[[item$type]]$label
         words <- paste(
-            c(if (!isSection) state$labels[[item$type]], state$numbers[[id]]),
+            c(if (hasLabel) state$labels[[item$type]], state$numbers[[id]]),
             collapse = " "
         )
         ref <- switch(
@@ -345,7 +389,7 @@
                 .html_item_id(prefix, item$type, id),
                 .esc(words)
             ),
-            docx = .ref_field(item$index, words, number_only = isSection),
+            docx = .ref_field(item$index, words, number_only = !hasLabel),
             .escape_literal(words)
         )
         text <- gsub(marker, ref, text, fixed = TRUE)

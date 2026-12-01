@@ -439,7 +439,7 @@ pub_html <- function(
 
 #' HTML of a section: heading and children; adds the section to the outline
 #'
-#' Its element id is `<prefix>-section-<id>` if it is a target of cross-references,
+#' Its element id is `<prefix>-section-<id>` if it has an id (as items with an id),
 #' else `<prefix>-sec-<path>`.
 #' @param x a `pub_section`.
 #' @param ctx the render context.
@@ -450,12 +450,12 @@ pub_html <- function(
 #' @noRd
 .html_section <- function(x, ctx, level, number, path) {
     .ref_number(ctx$refs, x, "section", number)
-    id <- if (!is.null(.ref_anchor(ctx$refs, x, "section"))) {
+    id <- if (!is.null(x$id)) {
         .html_item_id(ctx$prefix, "section", x$id)
     } else {
         paste(c(ctx$prefix, "sec", path), collapse = "-")
     }
-    numberText <- if (!is.null(number)) paste(number, collapse = ".")
+    numberText <- if (!is.null(number)) .section_number(number)
     ctx$outline[[length(ctx$outline) + 1L]] <- list(
         id = id,
         number = numberText,

@@ -171,10 +171,7 @@ pub_set_meta <- function(x, ...) {
     expected <- c(
         title = "a single string",
         caption = "a single string",
-        id = paste(
-            "a string of letters, digits, `_` and `-` that starts with a letter and",
-            "ends with a letter or digit"
-        ),
+        id = .ref_id_rule(),
         width = "a positive number",
         height = "a positive number",
         out_width = "a positive percentage such as \"90%\"",

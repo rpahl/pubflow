@@ -192,10 +192,7 @@ pub_section <- function(
         rlang::abort("`page_break` must be `NULL`, `TRUE` or `FALSE`.")
     }
     if (!is.null(id) && !.is_ref_id(id)) {
-        rlang::abort(paste(
-            "`id` must be `NULL` or a string of letters, digits, `_` and `-` that",
-            "starts with a letter and ends with a letter or digit."
-        ))
+        rlang::abort(sprintf("`id` must be `NULL` or %s.", .ref_id_rule()))
     }
     on_empty <- rlang::arg_match(on_empty)
     .new_section(
