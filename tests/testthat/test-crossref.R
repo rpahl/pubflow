@@ -606,9 +606,9 @@ describe("section references in documents", {
         pub_section("Intro", pub_text("See chapter @sec:dev and @fig:trend.")),
         pub_section(
             "Study",
-            pub_section("Batches", pub_text("Batches")),
+            pub_section("Data", pub_text("Data")),
             pub_section(
-                "Deviations",
+                "Methods",
                 pub_text("None"),
                 pub_figure(
                     recorded_plot(),
@@ -737,7 +737,7 @@ describe("section references in documents", {
             ns
         )
         heading <- xml2::xml_parent(mark)
-        expect_identical(xml2::xml_text(heading), "Deviations")
+        expect_identical(xml2::xml_text(heading), "Methods")
         expect_identical(
             xml2::xml_attr(
                 xml2::xml_find_first(heading, "w:pPr/w:pStyle", ns),
