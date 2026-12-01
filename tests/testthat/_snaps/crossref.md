@@ -6,5 +6,5 @@
       Can't resolve the cross-references of the document.
       x `@fig:x`: one.
       x two
-      i References (`@fig:<id>`, `@tab:<id>`) need one captioned item with the id.
+      i References (`@sec:<id>`, `@fig:<id>`, `@tab:<id>`) need one numbered section or captioned item with the id.
 

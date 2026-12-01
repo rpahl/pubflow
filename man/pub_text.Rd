@@ -44,10 +44,13 @@ report. It is highlighted in every format, so it is not overlooked.
 
 \verb{@fig:<id>} and \verb{@tab:<id>} refer to the figure or table with that \code{id} (see
 \code{\link[=pub_meta]{pub_meta()}} and \code{\link[=pub_figure]{pub_figure()}}) and become a link "Figure 1" or "Table 2". The word
-is set by \code{labels} in the report spec. In Word they are cross-reference fields.
+is set by \code{labels} in the report spec. \verb{@sec:<id>} refers to the section with that
+\code{id} (see \code{\link[=pub_section]{pub_section()}}) and becomes a link showing its number only ("3.5"), so the
+text says what it is: "see chapter @sec:methods". In Word they are cross-reference
+fields.
 \itemize{
-\item The figure or table needs a caption (only captions are numbered) and its \code{id} must
-be unique in the document.
+\item The figure or table needs a caption (only captions are numbered), the section a
+number (numbered, up to level 5), and the \code{id} must be unique in the document.
 \item References in code, math, placeholders, links and image descriptions stay text, as
 do \verb{\\@fig:x} and \code{a@fig:x}.
 \item A reference that can't be resolved is an error in \code{\link[=pub_render]{pub_render()}} and

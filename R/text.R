@@ -33,10 +33,13 @@
 #'
 #' `@fig:<id>` and `@tab:<id>` refer to the figure or table with that `id` (see
 #' [pub_meta()] and [pub_figure()]) and become a link "Figure 1" or "Table 2". The word
-#' is set by `labels` in the report spec. In Word they are cross-reference fields.
+#' is set by `labels` in the report spec. `@sec:<id>` refers to the section with that
+#' `id` (see [pub_section()]) and becomes a link showing its number only ("3.5"), so the
+#' text says what it is: "see chapter @sec:methods". In Word they are cross-reference
+#' fields.
 #'
-#' * The figure or table needs a caption (only captions are numbered) and its `id` must
-#'   be unique in the document.
+#' * The figure or table needs a caption (only captions are numbered), the section a
+#'   number (numbered, up to level 5), and the `id` must be unique in the document.
 #' * References in code, math, placeholders, links and image descriptions stay text, as
 #'   do `\@fig:x` and `a@fig:x`.
 #' * A reference that can't be resolved is an error in [pub_render()] and

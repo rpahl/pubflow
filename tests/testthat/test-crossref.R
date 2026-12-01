@@ -21,20 +21,69 @@ describe(".ref_state()", {
             .new_item("text", pub_set_meta(pub_text("x"), id = "c"))
         )
 
-        state <- .ref_state(nodes, list(table = "Table", figure = "Figure"))
+        state <- .ref_state(NULL, nodes, list(table = "Table", figure = "Figure"))
 
         expect_named(state$targets, c("a", "b"))
         expect_identical(
             state$targets$b,
-            list(type = "figure", captioned = FALSE, index = 2L)
+            list(type = "figure", numbered = FALSE, index = 2L)
         )
         expect_identical(state$problems, character())
+    })
+
+    it("collects sections with an id, numbered if they get a number", {
+        sec <- function(id, ..., numbered = TRUE) {
+            pub_section(id, ..., numbered = numbered, id = id, on_empty = "keep")
+        }
+        deep <- sec("l2", sec("l3", sec("l4", sec("l5", sec("l6")))))
+        nodes <- list(
+            sec("a", sec("b", tab("t"))),
+            sec("u", sec("v"), numbered = FALSE),
+            sec("l1", deep)
+        )
+
+        state <- .ref_state(list(sec("f")), nodes, list())
+
+        numbered <- vapply(state$targets, `[[`, logical(1), "numbered")
+        expect_identical(
+            numbered,
+            c(
+                f = FALSE,
+                a = TRUE,
+                b = TRUE,
+                t = TRUE,
+                u = FALSE,
+                v = FALSE,
+                l1 = TRUE,
+                l2 = TRUE,
+                l3 = TRUE,
+                l4 = TRUE,
+                l5 = TRUE,
+                l6 = FALSE
+            )
+        )
+        expect_identical(state$targets$a$type, "section")
+        unnumbered <- .ref_state(NULL, nodes, list(), numbered = FALSE)
+        expect_false(any(vapply(
+            unnumbered$targets[c("a", "b")],
+            `[[`,
+            TRUE,
+            "numbered"
+        )))
+    })
+
+    it("reports an id shared by a section and a table", {
+        nodes <- list(pub_section("S", tab("a"), id = "a"))
+
+        state <- .ref_state(NULL, nodes, list())
+
+        expect_identical(state$duplicated, "a")
     })
 
     it("reports duplicate ids and keeps them out of the targets", {
         nodes <- list(tab("a"), fig("a"), fig("b"))
 
-        state <- .ref_state(nodes, list())
+        state <- .ref_state(NULL, nodes, list())
 
         expect_named(state$targets, "b")
         expect_identical(state$targets$b$index, 3L)
@@ -43,7 +92,7 @@ describe(".ref_state()", {
     })
 
     it("gives anchors and labels only to captioned targets of the type", {
-        state <- .ref_state(list(tab("a"), fig("b", caption = NULL)), list())
+        state <- .ref_state(NULL, list(tab("a"), fig("b", caption = NULL)), list())
         ctx <- list(refs = state)
 
         expect_identical(.ref_anchor(state, list(id = "a"), "table")$index, 1L)
@@ -56,13 +105,22 @@ describe(".ref_state()", {
     })
 
     it("records the numbers of targets only", {
-        state <- .ref_state(list(tab("a")), list())
+        state <- .ref_state(NULL, list(tab("a")), list())
 
         .ref_number(state, list(id = "a"), "table", 3L)
         .ref_number(state, list(id = "x"), "table", 4L)
         .ref_number(state, list(), "table", 5L)
 
-        expect_identical(state$numbers, c(a = 3L))
+        expect_identical(state$numbers, c(a = "3"))
+    })
+
+    it("records a section number with its parts", {
+        sec <- pub_section("S", id = "s", on_empty = "keep")
+        state <- .ref_state(NULL, list(sec), list())
+
+        .ref_number(state, sec, "section", c(3L, 5L))
+
+        expect_identical(state$numbers, c(s = "3.5"))
     })
 })
 
@@ -90,7 +148,7 @@ describe(".protect_refs()", {
     })
 
     it("ignores escaped references, addresses and other prefixes", {
-        text <- "\\@fig:a user@fig:b é@fig:c a_@fig:d @sec:e @fig: @fig:1a"
+        text <- "\\@fig:a user@fig:b é@fig:c a_@fig:d @eq:e @fig: @fig:1a"
         expect_identical(protect(text), text)
         expect_identical(protect("\\\\@fig:a"), "\\\\<@fig:a>")
     })
@@ -121,6 +179,7 @@ describe(".protect_refs()", {
 
 describe("references in texts", {
     state <- .ref_state(
+        NULL,
         list(
             .new_item("figure", pub_figure(recorded_plot(), caption = "F", id = "f")),
             .new_item("table", pub_set_meta(pub_table(data.frame(a = 1)), id = "t"))
@@ -139,11 +198,51 @@ describe("references in texts", {
         expect_identical(
             state$problems,
             c(
-                "`@fig:x`: no table or figure has the id 'x'.",
+                "`@fig:x`: no section, table or figure has the id 'x'.",
                 "`@tab:f`: 'f' is a figure.",
                 "`@tab:t`: the table 't' has no caption, so it has no number."
             )
         )
+    })
+
+    it("resolve to numbered sections with the prefix sec", {
+        sections <- .ref_state(
+            NULL,
+            list(
+                pub_section("S", id = "s", on_empty = "keep"),
+                pub_section("U", id = "u", numbered = FALSE, on_empty = "keep"),
+                .new_item(
+                    "table",
+                    pub_set_meta(pub_table(data.frame(a = 1), "T"), id = "t")
+                )
+            ),
+            list()
+        )
+
+        expect_identical(
+            .ref_resolve("@sec:s", sections),
+            list(id = "s", type = "section")
+        )
+        expect_null(.ref_resolve("@sec:u", sections))
+        expect_null(.ref_resolve("@sec:t", sections))
+        expect_null(.ref_resolve("@fig:s", sections))
+        expect_identical(
+            sections$problems,
+            c(
+                "`@sec:u`: the section 'u' is unnumbered or deeper than level 5.",
+                "`@sec:t`: 't' is a table.",
+                "`@fig:s`: 's' is a section."
+            )
+        )
+        expect_identical(
+            .ref_converter(sections, "latex")("@sec:s"),
+            "`\\hyperref[s]{\\ref*{s}}`{=latex}"
+        )
+        expect_identical(
+            .ref_converter(sections, "typst")("@sec:s"),
+            "`#ref(<s>, supplement: none)`{=typst}"
+        )
+        expect_identical(.ref_converter(sections, "md")("@sec:s"), .ref_marker("s"))
     })
 
     it("become engine references in LaTeX and Typst, markers elsewhere", {
@@ -200,6 +299,7 @@ describe("references in texts", {
 
 describe(".insert_refs()", {
     state <- .ref_state(
+        NULL,
         list(
             .new_item(
                 "table",
@@ -243,6 +343,33 @@ describe(".insert_refs()", {
         expect_identical(
             .insert_refs(text, state, "md"),
             "See Fig. 1 and Tab. 2 Fig. 1"
+        )
+    })
+})
+
+describe(".insert_refs() of sections", {
+    sec <- pub_section("S", id = "s", on_empty = "keep")
+    state <- .ref_state(NULL, list(sec), list(table = "Tab.", figure = "Fig."))
+    .ref_number(state, sec, "section", c(3L, 5L))
+    text <- paste("chapter", .ref_marker("s"))
+
+    it("shows the number only, linked to the section in HTML", {
+        expect_identical(
+            .insert_refs(text, state, "html", "p"),
+            "chapter <a class=\"pubflow-ref\" href=\"#p-section-s\">3.5</a>"
+        )
+        expect_identical(.insert_refs(text, state, "md"), "chapter 3.5")
+    })
+
+    it("writes a REF field with the paragraph number in DOCX", {
+        expect_match(
+            .insert_refs(text, state, "docx"),
+            paste0(
+                "> REF _Ref_pubflow_1 \\w \\h \\* MERGEFORMAT </w:instrText></w:r>",
+                "<w:r>",
+                "<w:fldChar w:fldCharType=\"separate\"/></w:r>`{=openxml}3.5`<w:r>"
+            ),
+            fixed = TRUE
         )
     })
 })
@@ -373,13 +500,13 @@ describe("cross-references in documents", {
     it("are marked with a warning by pub_html(), an error in reports", {
         expect_warning(
             html <- as.character(pub_html(bad)),
-            "no table or figure has the id 'nope'",
+            "no section, table or figure has the id 'nope'",
             class = "pubflow_render_warning"
         )
         expect_match(html, "<span class=\"pubflow-ref-unresolved\">@fig:nope</span>")
         expect_error(
             pub_render(bad, "html", file = withr::local_tempfile(fileext = ".html")),
-            "no table or figure has the id 'nope'",
+            "no section, table or figure has the id 'nope'",
             class = "pubflow_render_error"
         )
         dir <- withr::local_tempdir()
@@ -471,5 +598,129 @@ describe("cross-references in documents", {
         )
 
         expect_match(pdf_text(path), "See Figure 2 and Table 1.", fixed = TRUE)
+    })
+})
+
+describe("section references in documents", {
+    doc <- pub_doc(
+        pub_section("Intro", pub_text("See chapter @sec:dev and @fig:trend.")),
+        pub_section(
+            "Study",
+            pub_section("Batches", pub_text("Batches")),
+            pub_section(
+                "Deviations",
+                pub_text("None"),
+                pub_figure(
+                    recorded_plot(),
+                    caption = "Trend",
+                    id = "trend",
+                    width = 2,
+                    height = 2
+                ),
+                id = "dev"
+            )
+        ),
+        pub_section("Annex", pub_text("x"), numbered = FALSE, id = "annex")
+    )
+
+    pdf_text <- function(path) {
+        gsub("\\s+", " ", paste(pdftools::pdf_text(path), collapse = " "))
+    }
+
+    it("link forward to the section's element in HTML", {
+        html <- as.character(pub_html(doc, math = "none", toc = FALSE))
+
+        expect_match(html, "href=\"#pubflow-section-dev\">2.2</a>", fixed = TRUE)
+        expect_match(
+            html,
+            "pubflow-level-2\" id=\"pubflow-section-dev\">",
+            fixed = TRUE
+        )
+    })
+
+    it("show the number in Markdown and shift with the sections", {
+        md <- pub_markdown(doc, "md", withr::local_tempdir())
+        expect_match(md, "See chapter 2.2 and Figure 1.", fixed = TRUE)
+
+        doc$children <- c(list(pub_section("New", pub_text("x"))), doc$children)
+        md <- pub_markdown(doc, "md", withr::local_tempdir())
+        expect_match(md, "See chapter 3.2 and Figure 1.", fixed = TRUE)
+    })
+
+    it("are errors for unnumbered sections and without section numbers", {
+        bad <- pub_doc(pub_text("@sec:annex"), doc$children[[3L]])
+        dir <- withr::local_tempdir()
+
+        expect_error(
+            pub_markdown(bad, "md", dir),
+            "the section 'annex' is unnumbered",
+            class = "pubflow_render_error"
+        )
+        expect_error(
+            pub_markdown(
+                doc,
+                "md",
+                dir,
+                spec = pub_report_spec("md", number_sections = FALSE)
+            ),
+            "the section 'dev' is unnumbered",
+            class = "pubflow_render_error"
+        )
+    })
+
+    it("point at a bookmark around the heading's text in DOCX", {
+        skip_if_no_pandoc()
+
+        path <- pub_render(doc, "docx", file = withr::local_tempfile(fileext = ".docx"))
+        xml <- docx_xml(path)
+        ns <- xml2::xml_ns(xml)
+
+        refs <- docx_ref_fields(xml)
+        expect_identical(
+            refs$instr,
+            c(
+                " REF _Ref_pubflow_1 \\w \\h \\* MERGEFORMAT ",
+                " REF _Ref_pubflow_2 \\h \\* MERGEFORMAT "
+            )
+        )
+        expect_identical(refs$result, c("2.2", "Figure 1"))
+        mark <- xml2::xml_find_first(
+            xml,
+            "//w:bookmarkStart[@w:name = '_Ref_pubflow_1']",
+            ns
+        )
+        heading <- xml2::xml_parent(mark)
+        expect_identical(xml2::xml_text(heading), "Deviations")
+        expect_identical(
+            xml2::xml_attr(
+                xml2::xml_find_first(heading, "w:pPr/w:pStyle", ns),
+                "w:val",
+                ns
+            ),
+            "Heading2"
+        )
+    })
+
+    it("are resolved by LaTeX", {
+        skip_if_not_installed("pdftools")
+        skip_if_no_pdf_engine("xelatex")
+
+        path <- pub_render(doc, "pdf", file = withr::local_tempfile(fileext = ".pdf"))
+
+        expect_match(pdf_text(path), "See chapter 2.2 and Figure 1.", fixed = TRUE)
+    })
+
+    it("are resolved by Typst", {
+        skip_if_not_installed("pdftools")
+        skip_if_no_pdf_engine("typst")
+
+        path <- pub_render(
+            doc,
+            "pdf",
+            file = withr::local_tempfile(fileext = ".pdf"),
+            pdf_engine = "typst"
+        )
+
+        expect_match(pdf_text(path), "See chapter 2.2 and Figure 1.", fixed = TRUE)
     })
 })

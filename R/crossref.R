@@ -1,11 +1,12 @@
-# Cross-references in texts (D44): `@fig:<id>` and `@tab:<id>` refer to the
-# captioned figure or table with that metadata `id`. Before a walk, the targets of the
-# document are collected; the text converters replace each reference by a token (as
-# math and placeholders). LaTeX and Typst number their captions themselves, so they get
-# engine references to the items' labels; HTML, DOCX and md get a marker that is
-# replaced after the walk by the number the walk gave the caption, so a reference may
-# come before its target. Problems (unknown id, wrong prefix, no caption, duplicate
-# ids) are errors in reports and warnings in the HTML of `pub_html()` and the viewer.
+# Cross-references in texts (D44, D62): `@fig:<id>` and `@tab:<id>` refer to the
+# captioned figure or table with that metadata `id`, `@sec:<id>` to the numbered section
+# with that `id` (its number only). Before a walk, the targets of the document are
+# collected; the text converters replace each reference by a token (as math and
+# placeholders). LaTeX and Typst number captions and headings themselves, so they get
+# engine references to the targets' labels; HTML, DOCX and md get a marker that is
+# replaced after the walk by the number the walk gave the target, so a reference may
+# come before its target. Problems (unknown id, wrong prefix, no number, duplicate ids)
+# are errors in reports and warnings in the HTML of `pub_html()` and the viewer.
 
 # ======================================================================================
 # Cross-references
@@ -20,21 +21,31 @@
     "[A-Za-z](?:[A-Za-z0-9_-]*[A-Za-z0-9])?"
 }
 
-#' Cross-reference state of a document: its targets, the caption numbers given in the
-#' walk and the problems found
+.is_ref_id <- function(x) {
+    rlang::is_string(x) && grepl(paste0("^", .ref_id_pattern(), "\\z"), x, perl = TRUE)
+}
+
+#' Cross-reference state of a document: its targets, the numbers given in the walk and
+#' the problems found
 #'
-#' @param nodes list of nodes: front matter and body.
+#' @param front list of nodes of the front matter (its sections are unnumbered) or
+#'   `NULL`.
+#' @param body list of nodes of the body.
 #' @param labels words for numbered captions (`list(table, figure)`).
-#' @return an environment with `targets` (named by id: `list(type, captioned, index)`,
-#'   only ids used once), `numbers` (named `integer`), `labels` and `problems`.
+#' @param numbered `FALSE`: the sections of the body are unnumbered.
+#' @return an environment with `targets` (named by id: `list(type, numbered, index)`,
+#'   only ids used once), `numbers` (named `character`), `labels` and `problems`.
 #' @noRd
-.ref_state <- function(nodes, labels) {
-    found <- .ref_targets(nodes)
+.ref_state <- function(front, body, labels, numbered = TRUE) {
+    found <- c(
+        .ref_targets(front, numbered = FALSE),
+        .ref_targets(body, numbered = numbered)
+    )
     ids <- vapply(found, `[[`, character(1), "id")
     counts <- table(ids)
     state <- new.env(parent = emptyenv())
     state$labels <- labels
-    state$numbers <- integer()
+    state$numbers <- character()
     state$problems <- sprintf(
         "The id '%s' is used by %d items; ids must be unique in a document.",
         names(counts)[counts > 1L],
@@ -43,7 +54,7 @@
     unique <- !ids %in% names(counts)[counts > 1L]
     state$targets <- rlang::set_names(
         lapply(which(unique), \(i) {
-            list(type = found[[i]]$type, captioned = found[[i]]$captioned, index = i)
+            list(type = found[[i]]$type, numbered = found[[i]]$numbered, index = i)
         }),
         ids[unique]
     )
@@ -51,54 +62,72 @@
     state
 }
 
-#' Tables and figures with an id, in document order
+#' Sections, tables and figures with an id, in document order
+#'
+#' A section has a number if it and its ancestors are numbered, up to level 5: Word,
+#' LaTeX and Typst number no deeper headings. A table or figure has one if it has a
+#' caption.
 #' @param nodes list of nodes (sections are searched).
-#' @return list of `list(id, type, captioned)`.
+#' @param numbered `TRUE` if the parent of the nodes is numbered.
+#' @param level `integer(1)` section level of the nodes.
+#' @return list of `list(id, type, numbered)`.
 #' @noRd
-.ref_targets <- function(nodes) {
+.ref_targets <- function(nodes, numbered, level = 1L) {
     found <- lapply(nodes, \(x) {
         if (inherits(x, "pub_section")) {
-            .ref_targets(x$children)
+            isNumbered <- numbered && x$numbered
+            c(
+                if (!is.null(x$id)) {
+                    list(list(
+                        id = x$id,
+                        type = "section",
+                        numbered = isNumbered && level <= 5L
+                    ))
+                },
+                .ref_targets(x$children, isNumbered, level + 1L)
+            )
         } else if (x$type %in% c("table", "figure") && !is.null(x$meta[["id"]])) {
             list(list(
                 id = x$meta[["id"]],
                 type = x$type,
-                captioned = !is.null(x$meta[["caption"]])
+                numbered = !is.null(x$meta[["caption"]])
             ))
         }
     })
     .unlist1(found)
 }
 
-#' The target of an item's metadata, if the item is one that references can reach
+#' The target of an item's metadata or a section, if references can reach it
 #' @param state the cross-reference state (`NULL`: none).
-#' @param meta the item's metadata.
-#' @param type `"table"` or `"figure"`.
-#' @return the target (`list(type, captioned, index)`) or `NULL`.
+#' @param meta the item's metadata or the section (fields `id`).
+#' @param type `"section"`, `"table"` or `"figure"`.
+#' @return the target (`list(type, numbered, index)`) or `NULL`.
 #' @noRd
 .ref_anchor <- function(state, meta, type) {
     id <- meta[["id"]]
     target <- if (!is.null(state) && !is.null(id)) state$targets[[id]]
-    if (!is.null(target) && target$type == type && target$captioned) target
+    if (!is.null(target) && target$type == type && target$numbered) target
 }
 
-#' Label of an item that is a target (LaTeX and Typst)
+#' Label of an item or section that is a target (LaTeX and Typst)
 #' @param ctx the render context (`refs`: the cross-reference state).
-#' @param meta the item's metadata.
-#' @param type `"table"` or `"figure"`.
+#' @param meta the item's metadata or the section.
+#' @param type `"section"`, `"table"` or `"figure"`.
 #' @return `character(1)` the id or `NULL`.
 #' @noRd
 .ref_label <- function(ctx, meta, type) {
     if (!is.null(.ref_anchor(ctx$refs, meta, type))) meta[["id"]]
 }
 
+#' Record the number the walk gave a target
+#' @param number `integer`: a caption number or the parts of a section number.
+#' @noRd
 .ref_number <- function(state, meta, type, number) {
     if (!is.null(.ref_anchor(state, meta, type))) {
-        state$numbers[[meta[["id"]]]] <- number
+        state$numbers[[meta[["id"]]]] <- paste(number, collapse = ".")
     }
     invisible(state)
 }
-
 
 # ------------------
 # References in text
@@ -117,7 +146,7 @@
 #' @return `text` with tokens.
 #' @noRd
 .protect_refs <- function(text, store, convert, context = NULL) {
-    if (is.null(convert) || !grepl("@(fig|tab):", text, perl = TRUE)) {
+    if (is.null(convert) || !grepl("@(fig|tab|sec):", text, perl = TRUE)) {
         return(text)
     }
     lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
@@ -146,7 +175,7 @@
 #' Pattern of a reference
 #' @noRd
 .ref_pattern <- function() {
-    paste0("@(fig|tab):(", .ref_id_pattern(), ")")
+    paste0("@(fig|tab|sec):(", .ref_id_pattern(), ")")
 }
 
 #' Replace the references in text nodes of a line by tokens
@@ -196,16 +225,23 @@
 #' @return `list(id, type)` or `NULL` if it doesn't resolve.
 #' @noRd
 .ref_resolve <- function(match, state) {
-    type <- c(fig = "figure", tab = "table")[[sub("^@(fig|tab):.*", "\\1", match)]]
-    id <- sub("^@(fig|tab):", "", match)
+    prefix <- sub("^@([a-z]+):.*", "\\1", match)
+    type <- c(fig = "figure", tab = "table", sec = "section")[[prefix]]
+    id <- sub("^@[a-z]+:", "", match)
     target <- state$targets[[id]]
     problem <- if (id %in% state$duplicated) {
         sprintf("`%s`: the id '%s' is not unique.", match, id)
     } else if (is.null(target)) {
-        sprintf("`%s`: no table or figure has the id '%s'.", match, id)
+        sprintf("`%s`: no section, table or figure has the id '%s'.", match, id)
     } else if (target$type != type) {
         sprintf("`%s`: '%s' is a %s.", match, id, target$type)
-    } else if (!target$captioned) {
+    } else if (!target$numbered && type == "section") {
+        sprintf(
+            "`%s`: the section '%s' is unnumbered or deeper than level 5.",
+            match,
+            id
+        )
+    } else if (!target$numbered) {
         sprintf(
             "`%s`: the %s '%s' has no caption, so it has no number.",
             match,
@@ -238,14 +274,26 @@
                 .escape_inline(match)
             ))
         }
-        name <- switch(ref$type, table = "\\tablename", figure = "\\figurename")
+        name <- switch(
+            ref$type,
+            table = "\\tablename~",
+            figure = "\\figurename~",
+            section = ""
+        )
         switch(
             target,
             latex = .md_raw_inline(
-                sprintf("\\hyperref[%s]{%s~\\ref*{%s}}", ref$id, name, ref$id),
+                sprintf("\\hyperref[%s]{%s\\ref*{%s}}", ref$id, name, ref$id),
                 "latex"
             ),
-            typst = .md_raw_inline(sprintf("#ref(<%s>)", ref$id), "typst"),
+            typst = .md_raw_inline(
+                sprintf(
+                    "#ref(<%s>%s)",
+                    ref$id,
+                    if (ref$type == "section") ", supplement: none" else ""
+                ),
+                "typst"
+            ),
             .ref_marker(ref$id)
         )
     }
@@ -261,8 +309,10 @@
 # -------
 #' Replace the markers of references by the targets' numbers
 #'
-#' HTML: a link to the item; DOCX: a `REF` field to the caption's bookmark, with the
-#' number as its result (`.ref_field()`); md: the text.
+#' A table or figure reference shows the label and number ("Table 2"), a section
+#' reference the number ("3.5"). HTML: a link to the target; DOCX: a `REF` field to the
+#' bookmark of the caption's label and number or of the heading, with the words as its
+#' result (`.ref_field()`); md: the text.
 #' @param text `character` HTML or Markdown with markers.
 #' @param state the cross-reference state.
 #' @param target `"html"`, `"docx"` or `"md"`.
@@ -276,7 +326,11 @@
     for (marker in markers) {
         id <- sub(pattern, "\\1", marker, perl = TRUE)
         item <- state$targets[[id]]
-        words <- sprintf("%s %d", state$labels[[item$type]], state$numbers[[id]])
+        isSection <- item$type == "section"
+        words <- paste(
+            c(if (!isSection) state$labels[[item$type]], state$numbers[[id]]),
+            collapse = " "
+        )
         ref <- switch(
             target,
             html = sprintf(
@@ -284,7 +338,7 @@
                 .html_item_id(prefix, item$type, id),
                 .esc(words)
             ),
-            docx = .ref_field(item$index, words),
+            docx = .ref_field(item$index, words, number_only = isSection),
             .escape_literal(words)
         )
         text <- gsub(marker, ref, text, fixed = TRUE)
@@ -296,13 +350,19 @@
 #'
 #' The result is Markdown between the raw field characters, so it gets the formatting
 #' of the text around it (`**See @fig:x**`); `\* MERGEFORMAT` keeps it when Word
-#' updates the field.
+#' updates the field. A heading's bookmark holds its text, so `\\w` gives the heading's
+#' number (in full context, as "3.5") instead.
 #' @param index `integer(1)` position of the target among the document's ids.
-#' @param words `character(1)` the label and number.
+#' @param words `character(1)` the label and number, or the number.
+#' @param number_only `TRUE`: the field shows the paragraph number of the bookmark.
 #' @return `character(1)` Markdown.
 #' @noRd
-.ref_field <- function(index, words) {
-    instr <- sprintf(" REF %s \\h \\* MERGEFORMAT ", .ref_bookmark(index))
+.ref_field <- function(index, words, number_only = FALSE) {
+    instr <- sprintf(
+        " REF %s%s \\h \\* MERGEFORMAT ",
+        .ref_bookmark(index),
+        if (number_only) " \\w" else ""
+    )
     paste0(
         .md_raw_inline(
             paste0(
@@ -334,10 +394,11 @@
     sprintf("_Ref_pubflow_%d", index)
 }
 
-#' Word bookmark around the label and number of a caption
-#' @param target the item's target (`.ref_anchor()`) or `NULL`.
-#' @param content `character(1)` Markdown of the label and the `SEQ` field.
-#' @return `content`, inside the bookmark if the item is a target.
+#' Word bookmark around the label and number of a caption or the text of a heading
+#' @param target the item's or section's target (`.ref_anchor()`) or `NULL`.
+#' @param content `character(1)` Markdown of the label and the `SEQ` field, or of the
+#'   heading's text.
+#' @return `content`, inside the bookmark if the item or section is a target.
 #' @noRd
 .ref_bookmarked <- function(target, content) {
     if (is.null(target)) {
@@ -374,7 +435,10 @@
     msg <- c(
         "Can't resolve the cross-references of the document.",
         rlang::set_names(problems, rep("x", length(problems))),
-        i = "References (`@fig:<id>`, `@tab:<id>`) need one captioned item with the id."
+        i = paste(
+            "References (`@sec:<id>`, `@fig:<id>`, `@tab:<id>`) need one numbered",
+            "section or captioned item with the id."
+        )
     )
     if (mode == "error") {
         rlang::cnd_signal(.render_error(msg, format = format, problems = problems))

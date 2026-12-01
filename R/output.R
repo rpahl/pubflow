@@ -159,10 +159,7 @@ pub_set_meta <- function(x, ...) {
     checks <- list(
         title = rlang::is_string,
         caption = rlang::is_string,
-        id = \(x) {
-            rlang::is_string(x) &&
-                grepl(paste0("^", .ref_id_pattern(), "\\z"), x, perl = TRUE)
-        },
+        id = .is_ref_id,
         width = .is_positive_number,
         height = .is_positive_number,
         out_width = .is_percentage,

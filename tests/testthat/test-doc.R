@@ -117,6 +117,7 @@ describe("pub_section()", {
         expect_false(s$page_break)
         expect_identical(s$on_empty, "keep")
         expect_length(s$children, 1L)
+        expect_identical(pub_section("A", id = "a-1")$id, "a-1")
     })
 
     it("has defaults: numbered, portrait, page break by level, drop", {
@@ -127,6 +128,7 @@ describe("pub_section()", {
         expect_null(s$page_break)
         expect_identical(s$on_empty, "drop")
         expect_identical(s$children, list())
+        expect_null(s$id)
     })
 
     it("validates its arguments", {
@@ -138,6 +140,9 @@ describe("pub_section()", {
         expect_error(pub_section("A", page_break = NA), "`page_break` must be")
         expect_error(pub_section(c("A", "B")), "`title` must be a non-empty")
         expect_error(pub_section("A", on_empty = "skip"), "`on_empty`")
+        for (id in list("1a", "a-", "a b", "", c("a", "b"), 1)) {
+            expect_error(pub_section("A", id = id), "`id` must be `NULL` or a string")
+        }
     })
 })
 
@@ -643,7 +648,8 @@ describe("print()", {
                     "text",
                     numbered = FALSE,
                     landscape = TRUE,
-                    page_break = TRUE
+                    page_break = TRUE,
+                    id = "details"
                 ),
                 on_empty = "stop"
             ),

@@ -105,6 +105,10 @@
 #'   "Front matter" in Details), or `NULL` (default): the title block.
 #' @param numbered `TRUE`: the section is numbered (children of unnumbered sections are
 #'   unnumbered).
+#' @param id `character(1)` name of the section for cross-references: `@sec:<id>` in a
+#'   text shows the section's number (see [pub_text()]); `NULL` (default): none.
+#'   Letters, digits, `_` and `-`, starting with a letter; unique among the ids of the
+#'   document's sections, tables and figures.
 #' @param landscape `TRUE`: the section is placed on landscape pages (DOCX, PDF).
 #' @param page_break `NULL`: level-1 sections start on a new page in paged formats;
 #'   `TRUE`/`FALSE` override this.
@@ -175,7 +179,8 @@ pub_section <- function(
     numbered = TRUE,
     landscape = FALSE,
     page_break = NULL,
-    on_empty = c("drop", "keep", "stop")
+    on_empty = c("drop", "keep", "stop"),
+    id = NULL
 ) {
     if (!rlang::is_string(title) || !nzchar(title)) {
         rlang::abort("`title` must be a non-empty string.")
@@ -186,6 +191,12 @@ pub_section <- function(
     if (!is.null(page_break) && !rlang::is_bool(page_break)) {
         rlang::abort("`page_break` must be `NULL`, `TRUE` or `FALSE`.")
     }
+    if (!is.null(id) && !.is_ref_id(id)) {
+        rlang::abort(paste(
+            "`id` must be `NULL` or a string of letters, digits, `_` and `-` that",
+            "starts with a letter and ends with a letter or digit."
+        ))
+    }
     on_empty <- rlang::arg_match(on_empty)
     .new_section(
         title,
@@ -193,7 +204,8 @@ pub_section <- function(
         numbered = numbered,
         landscape = landscape,
         page_break = page_break,
-        on_empty = on_empty
+        on_empty = on_empty,
+        id = id
     )
 }
 
@@ -210,7 +222,8 @@ pub_section <- function(
     numbered = TRUE,
     landscape = FALSE,
     page_break = NULL,
-    on_empty = "drop"
+    on_empty = "drop",
+    id = NULL
 ) {
     structure(
         list(
@@ -219,7 +232,8 @@ pub_section <- function(
             numbered = numbered,
             landscape = landscape,
             page_break = page_break,
-            on_empty = on_empty
+            on_empty = on_empty,
+            id = id
         ),
         class = c("pub_section", "pub_node")
     )
@@ -751,6 +765,7 @@ print.pub_item <- function(x, ...) {
 #' @noRd
 .section_flags <- function(x) {
     c(
+        if (!is.null(x$id)) sprintf("id: %s", x$id),
         if (!x$numbered) "unnumbered",
         if (x$landscape) "landscape",
         if (isTRUE(x$page_break)) "page break",
