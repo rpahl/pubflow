@@ -1,3 +1,12 @@
+# pubflow 0.0.0.9065
+
+* Texts can refer to sections: `pub_section(id = )` names a section, and
+  `@sec:<id>` in a text shows its number ("3.5"), so a text says "see chapter
+  @sec:methods". It is a link in HTML and the viewer, a cross-reference field in
+  Word and an engine reference in PDF, so the number stays right when sections move.
+  The section must be numbered and no deeper than level 4. Texts that contain
+  `@sec:<word>` as plain text now need `\@sec:<word>` (#34).
+
 # pubflow 0.0.0.9064
 
 * `pub_viewer_server(pending =)` delivers its label as an output of the viewer

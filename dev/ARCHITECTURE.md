@@ -123,7 +123,7 @@ flowchart TB
 | `render_html_text.R` | Markdown text → HTML | `.markdown_html()` |
 | `render_markdown.R` | Pandoc Markdown per target, Markdown files, pandoc calls | `pub_markdown()`, `.markdown_doc()`, `.md_item()`, `.render_md()`, `.run_pandoc()` |
 | `render_markdown_text.R` | Markdown text → Pandoc input, escaping | `.markdown_pandoc()`, `.pandoc_reader()` |
-| `crossref.R` | cross-references `@fig:`/`@tab:` (D44): targets, problems, per-target writers | `.ref_state()`, `.protect_refs()`, `.insert_refs()` |
+| `crossref.R` | cross-references `@fig:`/`@tab:`/`@sec:` (D44, D62): targets, problems, per-target writers | `.ref_state()`, `.protect_refs()`, `.insert_refs()` |
 | `render_docx.R` | DOCX files: page setup, section breaks | `.render_docx()`, `.docx_complete_sections()` |
 | `render_pdf.R` | PDF via xelatex or typst | `.render_pdf()`, `.run_typst()`, `.check_latex_math()` |
 | `table_wml.R` | native Word tables | `.huxtable_to_wml()` |
@@ -557,13 +557,16 @@ escaped and LaTeX math checked by pandoc's math parser before TeX sees it
 placeholders protected as tokens) and `render_markdown_text.R` (text →
 Pandoc input per target).
 
-**Cross-references** (`crossref.R`, D44): before a walk, `.ref_targets()`
-collects the tables and figures with an `id` (front matter and body) and
-`.ref_check()` the references of every text against them (error in reports,
-warning in `pub_html()`/viewer). References are a token kind of the text
-converters: LaTeX and Typst write engine references to the items' labels;
-HTML, DOCX and md write a token that `.insert_refs()` replaces after the walk
-with the caption number the walk recorded (so forward references work).
+**Cross-references** (`crossref.R`, D44, D62): before a walk, `.ref_targets()`
+collects the sections, tables and figures with an `id` (front matter and body)
+and whether they get a number; the text converters check each reference against
+them (`.ref_resolve()`; error in reports, warning in `pub_html()`/viewer).
+References are a token kind of the text converters: LaTeX and Typst write
+engine references to the targets' labels (headings get theirs as a Pandoc
+`{#id}` attribute); HTML, DOCX and md write a token that `.insert_refs()`
+replaces after the walk with the caption or section number the walk recorded
+(so forward references work). In DOCX a bookmark surrounds the caption's label
+and number or the heading's text, and the reference is a `REF` field to it.
 
 ### 6.6 Viewer (`ui_viewer.R`)
 

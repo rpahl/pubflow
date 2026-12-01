@@ -79,7 +79,7 @@ describe("pub_viewer_server()", {
     it("warns about unresolved cross-references and still shows the document", {
         expect_warning(
             res <- render_viewer(pub_doc("See @fig:nope.")),
-            "no table or figure has the id 'nope'",
+            "no section, table or figure has the id 'nope'",
             class = "pubflow_render_warning"
         )
 

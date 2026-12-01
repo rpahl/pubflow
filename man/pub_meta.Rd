@@ -60,7 +60,8 @@ functions to read or change it afterwards.
 }
 
 
-An \code{id} must be unique in a document. It starts with a letter, ends with a letter or
+An \code{id} must be unique in a document, also among the ids of sections (see
+\code{\link[=pub_section]{pub_section()}}). It starts with a letter, ends with a letter or
 digit and has only letters, digits, \verb{_} and \code{-} in between, e.g. \code{"ozone-1"}.
 
 You can also add keys of your own. pubflow keeps them but does not use them.

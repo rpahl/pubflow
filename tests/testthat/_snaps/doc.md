@@ -7,7 +7,7 @@
       # Introduction [on empty: stop]
         text "A first line that is longer than fort..."
         table "Data"
-        ## Details [unnumbered, landscape, page break]
+        ## Details [id: details, unnumbered, landscape, page break]
           text "text"
       # Annex [no page break]
         text "With \"quotes\""

@@ -46,7 +46,8 @@
 #' * Error items (failed steps) are written as marked paragraphs. [pub_render()] refuses
 #'   them unless the spec shows them.
 #' * Cross-references in texts (see [pub_text()]) become Word cross-reference fields,
-#'   LaTeX or Typst references or, for `"md"`, the label and number.
+#'   LaTeX or Typst references or, for `"md"`, the label and number (a section's
+#'   number only).
 #'
 #' ## Math in PDFs
 #'
@@ -175,7 +176,12 @@ pub_markdown <- function(
     ctx$tables <- 0L
     ctx$figures <- 0L
     ctx$files <- 0L
-    ctx$refs <- .ref_state(c(front, doc$children), spec$labels)
+    ctx$refs <- .ref_state(
+        front,
+        doc$children,
+        spec$labels,
+        numbered = spec$number_sections
+    )
     ctx$blocks <- character()
     ctx$text_width <- switch(
         spec$target,
@@ -322,7 +328,8 @@ pub_markdown <- function(
     }
     outer <- ctx$want_landscape
     ctx$want_landscape <- outer || (x$landscape && !ctx$turn)
-    .md_emit(ctx, .md_heading(x$title, level, number, ctx))
+    target <- .ref_number(ctx$refs, x, "section", number)
+    .md_emit(ctx, .md_heading(x, level, number, ctx, target))
     .md_nodes(
         x$children,
         ctx,
@@ -334,32 +341,50 @@ pub_markdown <- function(
     invisible(ctx)
 }
 
+#' Deepest heading level of Word (numbered "Heading n" styles), LaTeX and Typst
+#' (pandoc's numbering); deeper sections are written at this level
+#' @noRd
+.max_heading_level <- function() {
+    5L
+}
+
 #' Heading line: Word numbers headings by style (unnumbered ones get the "Heading n
 #' Unnumbered" styles, levels beyond 5 the level-5 styles); pandoc numbers LaTeX and
 #' Typst headings unless they are `.unnumbered` (up to level 5); the Markdown target
-#' shows the number as text
-#' @param title `character(1)` section title.
+#' shows the number as text. A target of cross-references gets a bookmark around its
+#' text in Word and its id as label in LaTeX and Typst.
+#' @param x a `pub_section`.
 #' @param level `integer(1)` section level.
 #' @param number `integer` section number, `NULL` if unnumbered.
 #' @param ctx the render context.
+#' @param target the section's target of cross-references (`.ref_anchor()`) or `NULL`.
 #' @return `character(1)` heading block.
 #' @noRd
-.md_heading <- function(title, level, number, ctx) {
-    text <- .escape_literal(title)
+.md_heading <- function(x, level, number, ctx, target = NULL) {
+    text <- .escape_literal(x$title)
     if (ctx$target == "docx") {
-        level <- min(level, 5L)
+        level <- min(level, .max_heading_level())
         if (is.null(number)) {
             return(.md_div(sprintf("Heading %d Unnumbered", level), text))
         }
+        text <- .ref_bookmarked(target, text)
         return(paste(strrep("#", level), text))
     }
     if (ctx$target %in% c("latex", "typst")) {
+        attrs <- c(
+            if (!is.null(target)) paste0("#", x$id),
+            if (is.null(number)) ".unnumbered"
+        )
         return(paste(
-            c(strrep("#", min(level, 5L)), text, if (is.null(number)) "{.unnumbered}"),
+            c(
+                strrep("#", min(level, .max_heading_level())),
+                text,
+                if (length(attrs) > 0L) sprintf("{%s}", paste(attrs, collapse = " "))
+            ),
             collapse = " "
         ))
     }
-    number <- if (!is.null(number)) paste(number, collapse = ".")
+    number <- if (!is.null(number)) .section_number(number)
     paste(c(strrep("#", min(level, 6L)), number, text), collapse = " ")
 }
 
@@ -452,7 +477,10 @@ pub_markdown <- function(
     if (ctx$target == "latex") {
         return(.md_raw_block(
             c(
-                sprintf("\\setcounter{tocdepth}{%d}", min(x$depth, 5L)),
+                sprintf(
+                    "\\setcounter{tocdepth}{%d}",
+                    min(x$depth, .max_heading_level())
+                ),
                 "\\tableofcontents"
             ),
             "latex"

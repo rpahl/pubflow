@@ -80,8 +80,8 @@ document uses their png as it is.
 
 \subsection{Cross-references}{
 
-Cross-references in texts (see \code{\link[=pub_text]{pub_text()}}) link to their figure or table. A
-reference that can't be resolved is marked in the HTML and gives a
+Cross-references in texts (see \code{\link[=pub_text]{pub_text()}}) link to their section, figure or
+table. A reference that can't be resolved is marked in the HTML and gives a
 \code{pubflow_render_warning}, so a draft still displays. On the other hand,
 \code{\link[=pub_render]{pub_render()}} never allows undefined references and stops with an error instead.
 }

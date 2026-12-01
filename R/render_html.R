@@ -56,8 +56,8 @@
 #'
 #' ## Cross-references
 #'
-#' Cross-references in texts (see [pub_text()]) link to their figure or table. A
-#' reference that can't be resolved is marked in the HTML and gives a
+#' Cross-references in texts (see [pub_text()]) link to their section, figure or
+#' table. A reference that can't be resolved is marked in the HTML and gives a
 #' `pubflow_render_warning`, so a draft still displays. On the other hand,
 #' [pub_render()] never allows undefined references and stops with an error instead.
 #'
@@ -224,7 +224,7 @@ pub_html <- function(
     ctx$deps <- list()
     ctx$outline <- list()
     ctx$tocs <- integer()
-    ctx$refs <- .ref_state(c(front, doc$children), labels)
+    ctx$refs <- .ref_state(front, doc$children, labels, numbered = numbered)
     header <- if (is.null(front)) {
         .html_header(doc$meta)
     } else {
@@ -438,6 +438,9 @@ pub_html <- function(
 }
 
 #' HTML of a section: heading and children; adds the section to the outline
+#'
+#' Its element id is `<prefix>-section-<id>` if it has an id (as items with an id),
+#' else `<prefix>-sec-<path>`.
 #' @param x a `pub_section`.
 #' @param ctx the render context.
 #' @param level `integer(1)` section level (1 = top).
@@ -446,8 +449,13 @@ pub_html <- function(
 #' @return `character` lines.
 #' @noRd
 .html_section <- function(x, ctx, level, number, path) {
-    id <- paste(c(ctx$prefix, "sec", path), collapse = "-")
-    numberText <- if (!is.null(number)) paste(number, collapse = ".")
+    .ref_number(ctx$refs, x, "section", number)
+    id <- if (!is.null(x$id)) {
+        .html_item_id(ctx$prefix, "section", x$id)
+    } else {
+        paste(c(ctx$prefix, "sec", path), collapse = "-")
+    }
+    numberText <- if (!is.null(number)) .section_number(number)
     ctx$outline[[length(ctx$outline) + 1L]] <- list(
         id = id,
         number = numberText,
