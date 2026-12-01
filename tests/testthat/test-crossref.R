@@ -89,6 +89,21 @@ describe(".ref_state()", {
         expect_identical(state$duplicated, "a")
     })
 
+    it("has no targets and no problems for a document without ids", {
+        for (nodes in list(list(), list(.new_item("text", pub_text("x"))))) {
+            state <- .ref_state(NULL, nodes, list())
+
+            expect_identical(state$targets, rlang::set_names(list(), character()))
+            expect_identical(state$duplicated, character())
+            expect_identical(state$problems, character())
+        }
+        expect_null(.ref_resolve("@sec:x", state))
+        expect_identical(
+            state$problems,
+            "`@sec:x`: no section, table or figure has the id 'x'."
+        )
+    })
+
     it("reports duplicate ids and keeps them out of the targets", {
         nodes <- list(tab("a"), fig("a"), fig("b"))
 

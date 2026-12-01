@@ -89,7 +89,8 @@
     )
     ids <- vapply(found, `[[`, character(1), "id")
     counts <- table(ids)
-    duplicated <- names(counts)[counts > 1L]
+    # character(0), not NULL, for a document without ids
+    duplicated <- as.character(names(counts)[counts > 1L])
     state <- new.env(parent = emptyenv())
     state$labels <- labels
     state$numbers <- character()
