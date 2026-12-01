@@ -64,7 +64,8 @@ a warning.
 \item Error items (failed steps) are written as marked paragraphs. \code{\link[=pub_render]{pub_render()}} refuses
 them unless the spec shows them.
 \item Cross-references in texts (see \code{\link[=pub_text]{pub_text()}}) become Word cross-reference fields,
-LaTeX or Typst references or, for \code{"md"}, the label and number.
+LaTeX or Typst references or, for \code{"md"}, the label and number (a section's
+number only).
 }
 }
 

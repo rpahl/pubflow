@@ -235,19 +235,13 @@
         sprintf("`%s`: no section, table or figure has the id '%s'.", match, id)
     } else if (target$type != type) {
         sprintf("`%s`: '%s' is a %s.", match, id, target$type)
-    } else if (!target$numbered && type == "section") {
-        sprintf(
-            "`%s`: the section '%s' is unnumbered or deeper than level 5.",
-            match,
-            id
-        )
     } else if (!target$numbered) {
-        sprintf(
-            "`%s`: the %s '%s' has no caption, so it has no number.",
-            match,
-            type,
-            id
-        )
+        why <- if (type == "section") {
+            "is unnumbered or deeper than level 5"
+        } else {
+            "has no caption, so it has no number"
+        }
+        sprintf("`%s`: the %s '%s' %s.", match, type, id, why)
     }
     if (!is.null(problem)) {
         state$problems <- c(state$problems, problem)

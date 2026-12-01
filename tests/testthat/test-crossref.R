@@ -638,6 +638,42 @@ describe("section references in documents", {
         )
     })
 
+    it("give the section's element id to the table of contents", {
+        html <- as.character(pub_html(doc, math = "none", toc = TRUE))
+
+        expect_match(html, "href=\"#pubflow-section-dev\"><span", fixed = TRUE)
+    })
+
+    it("can't reach sections of the front matter, whose ids count as duplicates", {
+        front <- function(doc, format) {
+            list(pub_section("Cover", pub_text("x"), id = "cover"))
+        }
+        bad <- pub_doc(pub_text("@sec:cover"))
+        dup <- pub_doc(pub_section("Cover", pub_text("@sec:cover"), id = "cover"))
+        dir <- withr::local_tempdir()
+
+        expect_error(
+            pub_markdown(
+                bad,
+                "md",
+                dir,
+                spec = pub_report_spec("md", front_matter = front)
+            ),
+            "the section 'cover' is unnumbered",
+            class = "pubflow_render_error"
+        )
+        expect_error(
+            pub_markdown(
+                dup,
+                "md",
+                dir,
+                spec = pub_report_spec("md", front_matter = front)
+            ),
+            "the id 'cover' is not unique",
+            class = "pubflow_render_error"
+        )
+    })
+
     it("show the number in Markdown and shift with the sections", {
         md <- pub_markdown(doc, "md", withr::local_tempdir())
         expect_match(md, "See chapter 2.2 and Figure 1.", fixed = TRUE)
@@ -662,6 +698,17 @@ describe("section references in documents", {
                 "md",
                 dir,
                 spec = pub_report_spec("md", number_sections = FALSE)
+            ),
+            "the section 'dev' is unnumbered",
+            class = "pubflow_render_error"
+        )
+        skip_if_no_pandoc()
+        expect_error(
+            pub_render(
+                doc,
+                "docx",
+                file = withr::local_tempfile(fileext = ".docx"),
+                spec = pub_report_spec("docx", number_sections = FALSE)
             ),
             "the section 'dev' is unnumbered",
             class = "pubflow_render_error"

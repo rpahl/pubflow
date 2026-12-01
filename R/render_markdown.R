@@ -46,7 +46,8 @@
 #' * Error items (failed steps) are written as marked paragraphs. [pub_render()] refuses
 #'   them unless the spec shows them.
 #' * Cross-references in texts (see [pub_text()]) become Word cross-reference fields,
-#'   LaTeX or Typst references or, for `"md"`, the label and number.
+#'   LaTeX or Typst references or, for `"md"`, the label and number (a section's
+#'   number only).
 #'
 #' ## Math in PDFs
 #'

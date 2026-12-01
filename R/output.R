@@ -40,7 +40,8 @@
 #' | `fallback` | widget | static figure shown where HTML is not available |
 #' | `stamp` | figure | set when a step returns a plot, not a rendered one |
 #'
-#' An `id` must be unique in a document. It starts with a letter, ends with a letter or
+#' An `id` must be unique in a document, also among the ids of sections (see
+#' [pub_section()]). It starts with a letter, ends with a letter or
 #' digit and has only letters, digits, `_` and `-` in between, e.g. `"ozone-1"`.
 #'
 #' You can also add keys of your own. pubflow keeps them but does not use them.

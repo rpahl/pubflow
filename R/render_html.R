@@ -56,8 +56,8 @@
 #'
 #' ## Cross-references
 #'
-#' Cross-references in texts (see [pub_text()]) link to their figure or table. A
-#' reference that can't be resolved is marked in the HTML and gives a
+#' Cross-references in texts (see [pub_text()]) link to their section, figure or
+#' table. A reference that can't be resolved is marked in the HTML and gives a
 #' `pubflow_render_warning`, so a draft still displays. On the other hand,
 #' [pub_render()] never allows undefined references and stops with an error instead.
 #'
@@ -449,12 +449,12 @@ pub_html <- function(
 #' @return `character` lines.
 #' @noRd
 .html_section <- function(x, ctx, level, number, path) {
+    .ref_number(ctx$refs, x, "section", number)
     id <- if (!is.null(.ref_anchor(ctx$refs, x, "section"))) {
         .html_item_id(ctx$prefix, "section", x$id)
     } else {
         paste(c(ctx$prefix, "sec", path), collapse = "-")
     }
-    .ref_number(ctx$refs, x, "section", number)
     numberText <- if (!is.null(number)) paste(number, collapse = ".")
     ctx$outline[[length(ctx$outline) + 1L]] <- list(
         id = id,
