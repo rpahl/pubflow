@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9066</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9067</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,10 @@
       <small>Source: <a href="https://github.com/rpahl/pubflow/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.0.0.9067" id="pubflow-0009067">pubflow 0.0.0.9067<a class="anchor" aria-label="anchor" href="#pubflow-0009067"></a></h2>
+<ul><li>Rendering no longer fails with “no suitable pandoc was found” when pandoc is slow to start on a busy machine (e.g. a CI runner or a server rendering in workers): if <code>pandoc --version</code> doesn’t answer within 10 s, pubflow asks again and waits up to 60 s. If pandoc still doesn’t answer, the error says so instead of claiming that pandoc reported no version.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.0.9066" id="pubflow-0009066">pubflow 0.0.0.9066<a class="anchor" aria-label="anchor" href="#pubflow-0009066"></a></h2>
 <ul><li>The viewer’s table of contents highlights only the section being read also when the page turns its links into absolute URLs (Posit Connect does after a click); before, the clicked entries stayed highlighted.</li>

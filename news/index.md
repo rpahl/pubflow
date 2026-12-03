@@ -1,5 +1,14 @@
 # Changelog
 
+## pubflow 0.0.0.9067
+
+- Rendering no longer fails with “no suitable pandoc was found” when
+  pandoc is slow to start on a busy machine (e.g. a CI runner or a
+  server rendering in workers): if `pandoc --version` doesn’t answer
+  within 10 s, pubflow asks again and waits up to 60 s. If pandoc still
+  doesn’t answer, the error says so instead of claiming that pandoc
+  reported no version.
+
 ## pubflow 0.0.0.9066
 
 - The viewer’s table of contents highlights only the section being read
