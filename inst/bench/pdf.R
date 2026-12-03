@@ -29,7 +29,9 @@ doc <- r15_doc()
 typst <- tryCatch(pubflow:::.find_typst(), error = function(e) NULL)
 engines <- c(
     "xelatex",
-    if (!is.null(typst) && !is.null(pubflow:::.tool_version(typst))) {
+    if (
+        !is.null(typst) && inherits(pubflow:::.tool_version(typst), "numeric_version")
+    ) {
         "typst"
     }
 )
