@@ -152,6 +152,31 @@ describe(".find_pandoc()", {
         expect_match(cnd$message, "unset it", fixed = TRUE)
     })
 
+    it("says that a pandoc didn't answer in time instead of reporting no version", {
+        dir <- withr::local_tempdir()
+        slow <- fake_tool(file.path(dir, "slow"), "pandoc", "pandoc 3.8.3")
+        fine <- fake_tool(file.path(dir, "fine"), "pandoc", "pandoc 3.8.3")
+        local_tool_env(file.path(dir, "fine"), RSTUDIO_PANDOC = file.path(dir, "slow"))
+        local_mocked_bindings(
+            .tool_version = function(path, ...) {
+                if (path == slow) structure(NA, timed_out = TRUE) else NULL
+            }
+        )
+
+        cnd <- expect_error(.find_pandoc(), class = "pubflow_tool_missing")
+        expect_equal(cnd$versions, c(NA_character_, NA_character_))
+        expect_match(
+            cnd$message,
+            sprintf("'%s' did not answer `--version` within 70 s", slow),
+            fixed = TRUE
+        )
+        expect_match(
+            cnd$message,
+            sprintf("'%s' did not report its version.", fine),
+            fixed = TRUE
+        )
+    })
+
     it("prefers RSTUDIO_PANDOC over the PATH", {
         tmp <- withr::local_tempdir()
         fake_tool(file.path(tmp, "path"), "pandoc", "pandoc 3.8.3")
@@ -452,6 +477,36 @@ describe(".tool_version()", {
         tool <- fake_tool(dir, "pandoc", "pandoc 3.8.3")
 
         expect_equal(.tool_version(tool), numeric_version("3.8.3"))
+    })
+
+    it("tries again with the next timeout if the tool doesn't answer in time", {
+        dir <- withr::local_tempdir()
+        # slow on the first call only, like a cold start on a busy machine
+        tool <- file.path(dir, "pandoc")
+        writeLines(
+            c(
+                "#!/bin/sh",
+                sprintf("if [ ! -e '%s/started' ]; then", dir),
+                sprintf("    touch '%s/started'; sleep 5", dir),
+                "fi",
+                "echo 'pandoc 3.8.3'"
+            ),
+            tool
+        )
+        Sys.chmod(tool, "755")
+
+        expect_equal(.tool_version(tool, timeouts = c(1, 5)), numeric_version("3.8.3"))
+    })
+
+    it("marks the result if the tool didn't answer within any timeout", {
+        dir <- withr::local_tempdir()
+        tool <- file.path(dir, "pandoc")
+        writeLines(c("#!/bin/sh", "sleep 5", "echo 'pandoc 3.8.3'"), tool)
+        Sys.chmod(tool, "755")
+
+        version <- .tool_version(tool, timeouts = c(1, 1))
+        expect_true(is.na(version))
+        expect_true(attr(version, "timed_out"))
     })
 })
 

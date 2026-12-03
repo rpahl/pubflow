@@ -113,7 +113,7 @@ skip_if_no_pdf_engine <- function(engine) {
     } else {
         .which(engine)
     }
-    runs <- length(path) == 1L && !is.null(.tool_version(path))
+    runs <- length(path) == 1L && inherits(.tool_version(path), "numeric_version")
     testthat::skip_if(!runs, sprintf("%s does not run", engine))
     path
 }
