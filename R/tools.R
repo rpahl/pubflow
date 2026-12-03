@@ -42,18 +42,24 @@
         ))
     }
     versions <- rep(NA_character_, length(candidates))
+    timedOut <- rep(FALSE, length(candidates))
     for (i in seq_along(candidates)) {
         version <- .tool_version(candidates[[i]])
-        if (!is.null(version) && version >= min_version) {
+        timedOut[[i]] <- isTRUE(attr(version, "timed_out"))
+        if (is.null(version) || timedOut[[i]]) {
+            next
+        }
+        if (version >= min_version) {
             return(candidates[[i]])
         }
-        versions[[i]] <- if (is.null(version)) NA else format(version)
+        versions[[i]] <- format(version)
     }
     rlang::cnd_signal(.pandoc_missing_error(
         candidates,
         versions,
         min_version,
         explicit = nzchar(explicit),
+        timed_out = timedOut,
         call = call
     ))
 }
@@ -64,6 +70,8 @@
 #' @param versions `character` their versions (`NA`: unknown).
 #' @param min_version minimum required version.
 #' @param explicit `TRUE` if the candidate came from `PUBFLOW_PANDOC`.
+#' @param timed_out `logical` for each candidate: `--version` didn't answer in time
+#'   (on a busy machine), so it is not said to report no version.
 #' @param call see `.pubflow_error()`.
 #' @return a `pubflow_tool_missing` condition.
 #' @noRd
@@ -72,12 +80,18 @@
     versions,
     min_version,
     explicit,
+    timed_out = rep(FALSE, length(candidates)),
     call = NULL
 ) {
     found <- ifelse(
         is.na(versions),
         sprintf("'%s' did not report its version.", candidates),
         sprintf("'%s' has version %s.", candidates, versions)
+    )
+    found[timed_out] <- sprintf(
+        "'%s' did not answer `--version` within %s s (the machine may be busy).",
+        candidates[timed_out],
+        sum(.tool_version_timeouts)
     )
     names(found) <- rep("x", length(found))
     hint <- if (explicit) {
@@ -226,25 +240,44 @@
     path
 }
 
+# Seconds `.tool_version()` waits for `--version`, one try per element: a tool that
+# starts slowly on a busy machine (a CI runner, a server rendering in workers) gets a
+# second, longer try before it counts as not answering.
+.tool_version_timeouts <- c(10, 60)
+
 #' Version of a command line tool
 #'
 #' Runs `<path> --version` and parses the first version number in the first line of the
-#' output (e.g. `"pandoc 3.8.3"`).
+#' output (e.g. `"pandoc 3.8.3"`). If the tool doesn't answer within a timeout, it is
+#' run again with the next one.
 #'
 #' @param path `character(1)` path of the executable (`system2()` quotes it).
-#' @return `numeric_version` or `NULL` if the tool fails or reports no version.
+#' @param timeouts `numeric` seconds to wait, one try per element.
+#' @return `numeric_version`, or `NULL` if the tool fails or reports no version. If
+#'   every try timed out, `NULL` can't say so: the result is then `NA` with the
+#'   attribute `timed_out = TRUE`.
 #' @noRd
-.tool_version <- function(path) {
-    out <- tryCatch(
-        suppressWarnings(system2(
-            path,
-            "--version",
-            stdout = TRUE,
-            stderr = TRUE,
-            timeout = 10
-        )),
-        error = function(e) character()
-    )
+.tool_version <- function(path, timeouts = .tool_version_timeouts) {
+    for (timeout in timeouts) {
+        out <- tryCatch(
+            suppressWarnings(system2(
+                path,
+                "--version",
+                stdout = TRUE,
+                stderr = TRUE,
+                timeout = timeout
+            )),
+            error = function(e) character()
+        )
+        # system2() gives status 124 when the timeout ends the process
+        if (!identical(attr(out, "status"), 124L)) {
+            return(.parse_tool_version(out))
+        }
+    }
+    structure(NA, timed_out = TRUE)
+}
+
+.parse_tool_version <- function(out) {
     status <- attr(out, "status")
     if (length(out) == 0L || (!is.null(status) && status != 0L)) {
         return(NULL)
