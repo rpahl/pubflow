@@ -65,6 +65,16 @@
     }
 
     /**
+     * The id of the section a table of contents link points to. Read from
+     * the link's URL, not its href attribute: the server writes "#<id>",
+     * but the page may turn that into an absolute URL (Posit Connect does).
+     */
+    function targetId(link)
+    {
+        return decodeURIComponent(link.hash.slice(1));
+    }
+
+    /**
      * The section being read, among those listed in the table of contents
      * (`links`; sections are nested, deeper ones are not listed): the last
      * one whose top has passed the reading line; at the bottom of the
@@ -79,9 +89,7 @@
         var line = atBottom(root) ? rect.bottom - 1 : rect.top + READ_OFFSET;
         var current = null;
         for (var i = 0; i < links.length; i++) {
-            var section = document.getElementById(
-                links[i].getAttribute('href').slice(1)
-            );
+            var section = document.getElementById(targetId(links[i]));
             if (!section) {
                 continue;
             }
@@ -94,14 +102,14 @@
 
     function updateToc(viewer)
     {
-        var links = viewer.querySelectorAll('.pubflow-viewer-toc a[href^="#"]');
+        var links = viewer.querySelectorAll('.pubflow-viewer-toc a[href*="#"]');
         if (links.length === 0) {
             return;
         }
         var section = currentSection(viewer, links);
-        var target = section ? '#' + section.id : null;
+        var target = section ? section.id : null;
         for (var i = 0; i < links.length; i++) {
-            var active = links[i].getAttribute('href') === target;
+            var active = targetId(links[i]) === target;
             links[i].classList.toggle('pubflow-active', active);
             if (active) {
                 links[i].setAttribute('aria-current', 'location');
