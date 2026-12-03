@@ -1,5 +1,11 @@
 # Changelog
 
+## pubflow 0.0.0.9066
+
+- The viewer’s table of contents highlights only the section being read
+  also when the page turns its links into absolute URLs (Posit Connect
+  does after a click); before, the clicked entries stayed highlighted.
+
 ## pubflow 0.0.0.9065
 
 - Texts can refer to sections: `pub_section(id = )` names a section, and
