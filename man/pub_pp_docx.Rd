@@ -55,7 +55,7 @@ in a file without such a paragraph (no numbered top-level section, or a spec tha
 numbers none), where Word would show an error text. The number comes from the
 list numbering of "Heading 1", as in pubflow's reference document. So that the
 fields find them, the unnumbered top-level sections after the first numbered one
-get the style "Heading 1" with the numbering switched off, if the reference
+get the style "Heading 1" with a list of an empty number, if the reference
 document defines "Heading 1 Unnumbered" that way (as pubflow's does); otherwise
 they keep their style and don't change \code{{section}}. For them the fields show the
 title after the em space that otherwise separates it from the number.

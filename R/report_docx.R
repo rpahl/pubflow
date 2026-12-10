@@ -46,7 +46,7 @@
 #'   numbers none), where Word would show an error text. The number comes from the
 #'   list numbering of "Heading 1", as in pubflow's reference document. So that the
 #'   fields find them, the unnumbered top-level sections after the first numbered one
-#'   get the style "Heading 1" with the numbering switched off, if the reference
+#'   get the style "Heading 1" with a list of an empty number, if the reference
 #'   document defines "Heading 1 Unnumbered" that way (as pubflow's does); otherwise
 #'   they keep their style and don't change `{section}`. For them the fields show the
 #'   title after the em space that otherwise separates it from the number.
@@ -263,13 +263,13 @@ pub_pp_docx_lock <- function() {
 #'
 #' Word's `STYLEREF "Heading 1"` sees only paragraphs of that style. So the unnumbered
 #' top-level headings after the first numbered one ("Heading 1 Unnumbered") get the
-#' style "Heading 1" with the list numbering switched off, if that is all that
-#' "Heading 1 Unnumbered" does (as in pubflow's reference document): they look the
-#' same, keep their outline level (table of contents) and set `{section}` to their
-#' title. Those before it (front matter) keep their style, as do all of them if the
-#' reference document gives "Heading 1 Unnumbered" a look of its own. The styles are
-#' found by name: their ids depend on the language of the reference document (e.g.
-#' "berschrift1" in German).
+#' style "Heading 1" with a list of an empty number (`.docx_add_empty_list()`), if
+#' that is all that "Heading 1 Unnumbered" does (no number, as in pubflow's reference
+#' document): they look the same, keep their outline level (table of contents) and set
+#' `{section}` to their title. Those before it (front matter) keep their style, as do
+#' all of them if the reference document gives "Heading 1 Unnumbered" a look of its
+#' own. The styles are found by name: their ids depend on the language of the
+#' reference document (e.g. "berschrift1" in German).
 #' @return `TRUE` if the file has a paragraph of the style "Heading 1" (else
 #'   `{section}` must stay empty).
 #' @noRd
@@ -324,24 +324,99 @@ pub_pp_docx_lock <- function() {
         ),
         .w_ns
     )
+    if (length(later) == 0L) {
+        return(TRUE)
+    }
+    numId <- .docx_add_empty_list(dir)
     for (node in later) {
         xml2::xml_set_attr(node, "w:val", heading1, ns = .w_ns)
         pPr <- xml2::xml_parent(node)
         xml2::xml_remove(xml2::xml_find_all(pPr, "w:numPr", .w_ns))
         numPr <- .docx_add_ordered_child(pPr, "numPr", .pPr_order)
-        for (name in c("w:ilvl", "w:numId")) {
+        values <- c("w:ilvl" = "0", "w:numId" = numId)
+        for (name in names(values)) {
             xml2::xml_set_attr(
                 xml2::xml_add_child(numPr, name),
                 "w:val",
-                "0",
+                values[[name]],
                 ns = .w_ns
             )
         }
     }
-    if (length(later) > 0L) {
-        xml2::write_xml(xml, file, options = "as_xml")
-    }
+    xml2::write_xml(xml, file, options = "as_xml")
     TRUE
+}
+
+#' Add a list whose number is empty to the numbering part of an unpacked DOCX file
+#'
+#' For the unnumbered headings of the style "Heading 1": with the numbering switched
+#' off (`numId` 0), Word's `STYLEREF "Heading 1" \\n` shows the number "0"; with this
+#' list it shows nothing. The level has no indent or suffix of its own, so the heading
+#' keeps the look of the style.
+#' @return `character(1)` the `numId` of the list.
+#' @noRd
+.docx_add_empty_list <- function(dir) {
+    file <- file.path(dir, "word", "numbering.xml")
+    # pandoc always writes the numbering part
+    xml <- xml2::read_xml(file)
+    next_id <- function(xpath) {
+        ids <- as.integer(xml2::xml_text(xml2::xml_find_all(xml, xpath, .w_ns)))
+        as.character(max(c(0L, ids), na.rm = TRUE) + 1L)
+    }
+    abstract_id <- next_id("w:abstractNum/@w:abstractNumId")
+    num_id <- next_id("w:num/@w:numId")
+    # schema order: w:numPicBullet, w:abstractNum, w:num, w:numIdMacAtCleanup
+    abstract <- .docx_add_after_last(
+        xml,
+        "w:abstractNum",
+        "w:numPicBullet | w:abstractNum"
+    )
+    .docx_set_w_attrs(abstract, abstractNumId = abstract_id)
+    .docx_set_w_attrs(
+        xml2::xml_add_child(abstract, "w:nsid"),
+        val = sprintf("%08X", 0x50460000L + as.integer(abstract_id))
+    )
+    .docx_set_w_attrs(
+        xml2::xml_add_child(abstract, "w:multiLevelType"),
+        val = "singleLevel"
+    )
+    lvl <- xml2::xml_add_child(abstract, "w:lvl")
+    .docx_set_w_attrs(lvl, ilvl = "0")
+    level <- c(
+        start = "1",
+        numFmt = "none",
+        suff = "nothing",
+        lvlText = "",
+        lvlJc = "left"
+    )
+    for (name in names(level)) {
+        .docx_set_w_attrs(
+            xml2::xml_add_child(lvl, paste0("w:", name)),
+            val = level[[name]]
+        )
+    }
+    num <- .docx_add_after_last(xml, "w:num", "w:numPicBullet | w:abstractNum | w:num")
+    .docx_set_w_attrs(num, numId = num_id)
+    .docx_set_w_attrs(xml2::xml_add_child(num, "w:abstractNumId"), val = abstract_id)
+    xml2::write_xml(xml, file, options = "as_xml")
+    num_id
+}
+
+.docx_add_after_last <- function(xml, name, xpath) {
+    before <- xml2::xml_find_all(xml, xpath, .w_ns)
+    if (length(before) > 0L) {
+        xml2::xml_add_sibling(before[[length(before)]], name, .where = "after")
+    } else {
+        xml2::xml_add_child(xml, name, .where = 0L)
+    }
+}
+
+.docx_set_w_attrs <- function(node, ...) {
+    values <- c(...)
+    for (name in names(values)) {
+        xml2::xml_set_attr(node, paste0("w:", name), values[[name]], ns = .w_ns)
+    }
+    invisible(node)
 }
 
 #' Set the text of bookmarks in the header and footer parts

@@ -323,14 +323,14 @@ describe("pub_pp_docx_header_footer()", {
             "//w:p[normalize-space(.) = 'Annex']/w:pPr",
             .w_ns
         )
-        expect_identical(
-            xml2::xml_attr(
-                xml2::xml_find_all(annex, "w:pStyle | w:numPr/*", .w_ns),
-                "w:val",
-                ns = .w_ns
-            ),
-            c("Heading1", "0", "0")
+        values <- xml2::xml_attr(
+            xml2::xml_find_all(annex, "w:pStyle | w:numPr/*", .w_ns),
+            "w:val",
+            ns = .w_ns
         )
+        expect_identical(values[1:2], c("Heading1", "0"))
+        # a list with an empty number: with numId 0, Word's field shows "0"
+        expect_identical(docx_list_text(path, values[[3L]]), "")
         expect_identical(docx_bad_parts(path), character())
     })
 
@@ -900,8 +900,10 @@ describe("pub_render(format = \"docx\") with the post-processors", {
         pub_pp_docx_header_footer()(path, doc, pub_report_spec("docx"))
         xml <- docx_xml(path)
 
-        # STYLEREF "Heading 1" finds the annex: its style without the numbering
-        expect_identical(heading(xml, "Annex"), list(style = "Heading1", numId = "0"))
+        # STYLEREF "Heading 1" finds the annex: its style with an empty number
+        annex <- heading(xml, "Annex")
+        expect_identical(annex$style, "Heading1")
+        expect_identical(docx_list_text(path, annex$numId), "")
         expect_identical(count(xml, "//w:numPr"), 1L)
         # the front matter keeps its style, as does the numbered section
         expect_identical(
