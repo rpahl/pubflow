@@ -301,68 +301,6 @@ describe("pub_pp_docx_header_footer()", {
         expect_length(fields(path), 2L)
     })
 
-    it("gives an unnumbered top-level heading the style \"Heading 1\" for {section}", {
-        path <- local_docx_copy()
-        # a second, unnumbered top-level heading with numbering of its own
-        docx_edit_part(
-            path,
-            "word/document.xml",
-            "<w:sectPr>",
-            paste0(
-                "<w:p><w:pPr><w:pStyle w:val=\"Heading1Unnumbered\"/><w:numPr>",
-                "<w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr>",
-                "<w:r><w:t>Annex</w:t></w:r></w:p><w:sectPr>"
-            )
-        )
-        doc <- pub_doc(meta = list(footer = c(left = "{section}", right = "")))
-
-        apply_pp(pub_pp_docx_header_footer(), doc, path)
-
-        annex <- xml2::xml_find_first(
-            docx_xml(path),
-            "//w:p[normalize-space(.) = 'Annex']/w:pPr",
-            .w_ns
-        )
-        values <- xml2::xml_attr(
-            xml2::xml_find_all(annex, "w:pStyle | w:numPr/*", .w_ns),
-            "w:val",
-            ns = .w_ns
-        )
-        expect_identical(values[1:2], c("Heading1", "0"))
-        # a list with an invisible number: with numId 0, Word's field shows "0"
-        expect_identical(docx_list_text(path, values[[3L]]), "\u200b")
-        expect_identical(docx_bad_parts(path), character())
-    })
-
-    it("keeps \"Heading 1 Unnumbered\" if the reference gives it a look of its own", {
-        path <- local_docx_copy()
-        docx_edit_part(
-            path,
-            "word/styles.xml",
-            "<w:numId w:val=\"0\" /></w:numPr><w:outlineLvl w:val=\"0\" /></w:pPr>",
-            paste0(
-                "<w:numId w:val=\"0\" /></w:numPr><w:outlineLvl w:val=\"0\" />",
-                "<w:jc w:val=\"center\"/></w:pPr>"
-            )
-        )
-        docx_edit_part(
-            path,
-            "word/document.xml",
-            "<w:sectPr>",
-            paste0(
-                "<w:p><w:pPr><w:pStyle w:val=\"Heading1Unnumbered\"/></w:pPr>",
-                "<w:r><w:t>Annex</w:t></w:r></w:p><w:sectPr>"
-            )
-        )
-        doc <- pub_doc(meta = list(footer = c(left = "{section}", right = "")))
-
-        apply_pp(pub_pp_docx_header_footer(), doc, path)
-
-        unnumbered <- "//w:pStyle[@w:val = 'Heading1Unnumbered']"
-        expect_length(xml2::xml_find_all(docx_xml(path), unnumbered, .w_ns), 1L)
-        expect_length(fields(path), 2L)
-    })
-
     it("replaces the page number with a right footer line", {
         path <- local_docx_copy()
 
@@ -867,67 +805,6 @@ describe("pub_render(format = \"docx\") with the post-processors", {
         )) {
             expect_identical(count(docx_xml(path, "word/header1.xml"), styleref), 0L)
         }
-    })
-
-    it("gives {section} the unnumbered top-level sections after the first numbered", {
-        doc <- pub_doc(
-            pub_section("Alpha", "x"),
-            pub_section("Annex", "y", numbered = FALSE),
-            meta = list(header = c(left = "{section}")),
-            front_matter = list(pub_section("Signatures", "z", numbered = FALSE))
-        )
-        heading <- function(xml, title) {
-            p <- xml2::xml_find_first(
-                xml,
-                sprintf("//w:p[w:pPr/w:pStyle and normalize-space(.) = '%s']", title),
-                .w_ns
-            )
-            list(
-                style = xml2::xml_attr(
-                    xml2::xml_find_first(p, "w:pPr/w:pStyle", .w_ns),
-                    "w:val",
-                    ns = .w_ns
-                ),
-                numId = xml2::xml_attr(
-                    xml2::xml_find_first(p, "w:pPr/w:numPr/w:numId", .w_ns),
-                    "w:val",
-                    ns = .w_ns
-                )
-            )
-        }
-        path <- render(doc)
-        # the post-processor again: changes nothing
-        pub_pp_docx_header_footer()(path, doc, pub_report_spec("docx"))
-        xml <- docx_xml(path)
-
-        # STYLEREF "Heading 1" finds the annex: its style with an invisible number
-        annex <- heading(xml, "Annex")
-        expect_identical(annex$style, "Heading1")
-        expect_identical(docx_list_text(path, annex$numId), "\u200b")
-        expect_identical(count(xml, "//w:numPr"), 1L)
-        # the front matter keeps its style, as does the numbered section
-        expect_identical(
-            heading(xml, "Signatures"),
-            list(style = "Heading1Unnumbered", numId = NA_character_)
-        )
-        expect_identical(
-            heading(xml, "Alpha"),
-            list(style = "Heading1", numId = NA_character_)
-        )
-        expect_identical(docx_bad_parts(path), character())
-    })
-
-    it("leaves the unnumbered sections as they are without {section}", {
-        doc <- pub_doc(
-            pub_section("Alpha", "x"),
-            pub_section("Annex", "y", numbered = FALSE),
-            meta = list(header = c(left = "Report"))
-        )
-
-        xml <- docx_xml(render(doc))
-
-        expect_identical(count(xml, "//w:numPr"), 0L)
-        expect_identical(count(xml, "//w:pStyle[@w:val = 'Heading1Unnumbered']"), 1L)
     })
 
     it("writes a file that pandoc reads, with no extra declarations", {

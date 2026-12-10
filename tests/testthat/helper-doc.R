@@ -164,34 +164,6 @@ docx_xmlns_count <- function(path, part = "word/document.xml") {
     lengths(regmatches(text, gregexpr("xmlns(:[A-Za-z0-9]+)?=", text)))
 }
 
-# number text (w:lvlText) of the first level of a list of a DOCX file
-docx_list_text <- function(path, numId) {
-    xml <- xml2::read_xml(docx_part_text(path, "word/numbering.xml"))
-    ns <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
-    abstract <- xml2::xml_attr(
-        xml2::xml_find_first(
-            xml,
-            sprintf("//w:num[@w:numId = '%s']/w:abstractNumId", numId),
-            ns
-        ),
-        "val"
-    )
-    xml2::xml_attr(
-        xml2::xml_find_first(
-            xml,
-            sprintf(
-                paste0(
-                    "//w:abstractNum[@w:abstractNumId = '%s']",
-                    "/w:lvl[@w:ilvl = '0']/w:lvlText"
-                ),
-                abstract
-            ),
-            ns
-        ),
-        "val"
-    )
-}
-
 # XML parts of a DOCX file that are not well-formed (none: character())
 docx_bad_parts <- function(path) {
     dir <- tempfile("docx-")

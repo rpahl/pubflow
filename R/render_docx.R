@@ -238,7 +238,7 @@
 .docx_set_title_page <- function(sectPr, ns) {
     titlePg <- xml2::xml_find_first(sectPr, "w:titlePg", ns)
     if (inherits(titlePg, "xml_missing")) {
-        .docx_add_ordered_child(sectPr, "titlePg", .sectPr_order)
+        .docx_add_sectPr_child(sectPr, "titlePg")
     } else {
         # removing a prefixed attribute needs `ns`
         xml2::xml_set_attr(titlePg, "w:val", NULL, ns = ns)
@@ -305,7 +305,7 @@
     }
     dims <- sort(dims, decreasing = landscape)
     if (inherits(pgSz, "xml_missing")) {
-        pgSz <- .docx_add_ordered_child(sectPr, "pgSz", .sectPr_order)
+        pgSz <- .docx_add_sectPr_child(sectPr, "pgSz")
     }
     xml2::xml_set_attr(pgSz, "w:w", format(dims[[1L]], scientific = FALSE))
     xml2::xml_set_attr(pgSz, "w:h", format(dims[[2L]], scientific = FALSE))
@@ -315,17 +315,16 @@
 }
 
 
-#' Add a child to a node of properties at its place in the schema order (after the
-#' children that come before it; children not in `order` come after it)
-#' @param node a `w:sectPr` or `w:pPr` node, changed in place.
-#' @param name name of the child without prefix, one of `order`.
-#' @param order names of the children in schema order (`.sectPr_order`, `.pPr_order`).
+#' Add a child to a section's properties at its place in the schema order (after the
+#' children that come before it)
+#' @param sectPr a `w:sectPr` node, changed in place.
+#' @param name name of the child without prefix, one of `.sectPr_order`.
 #' @return the new child.
 #' @noRd
-.docx_add_ordered_child <- function(node, name, order) {
-    children <- xml2::xml_children(node)
-    rank <- match(xml2::xml_name(children), order)
-    before <- which(rank < match(name, order))
+.docx_add_sectPr_child <- function(sectPr, name) {
+    children <- xml2::xml_children(sectPr)
+    rank <- match(xml2::xml_name(children), .sectPr_order)
+    before <- which(rank < match(name, .sectPr_order))
     if (length(before) > 0L) {
         xml2::xml_add_sibling(
             children[[max(before)]],
@@ -335,21 +334,9 @@
     } else if (length(children) > 0L) {
         xml2::xml_add_sibling(children[[1L]], paste0("w:", name), .where = "before")
     } else {
-        xml2::xml_add_child(node, paste0("w:", name))
+        xml2::xml_add_child(sectPr, paste0("w:", name))
     }
 }
-
-#' The first children of `w:pPr` in schema order (CT_PPrBase), up to `numPr`
-#' @noRd
-.pPr_order <- c(
-    "pStyle",
-    "keepNext",
-    "keepLines",
-    "pageBreakBefore",
-    "framePr",
-    "widowControl",
-    "numPr"
-)
 
 #' Children of `w:sectPr` in schema order (CT_SectPr)
 #' @noRd

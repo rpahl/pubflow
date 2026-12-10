@@ -44,12 +44,7 @@
 #'   one before it, else of the first one after it (Word's `STYLEREF`). It stays empty
 #'   in a file without such a paragraph (no numbered top-level section, or a spec that
 #'   numbers none), where Word would show an error text. The number comes from the
-#'   list numbering of "Heading 1", as in pubflow's reference document. So that the
-#'   fields find them, the unnumbered top-level sections after the first numbered one
-#'   get the style "Heading 1" with a list of an invisible number, if the reference
-#'   document defines "Heading 1 Unnumbered" that way (as pubflow's does); otherwise
-#'   they keep their style and don't change `{section}`. For them the fields show the
-#'   title after the em space that otherwise separates it from the number.
+#'   list numbering of "Heading 1", as in pubflow's reference document.
 #' * The text takes the format of the first run in the bookmark that has one.
 #' * It goes into every header and footer of the file that has the bookmark. Settings of
 #'   the reference document (e.g. different first or even pages) are kept.
@@ -116,10 +111,7 @@ pub_pp_docx_header_footer <- function(header = NULL, footer = NULL) {
             .docx_edit(path, \(dir) {
                 # Word's STYLEREF field shows an error text in a file without a
                 # paragraph of the style
-                if (
-                    any(grepl("{section}", values, fixed = TRUE)) &&
-                        !.docx_section_headings(dir)
-                ) {
+                if (!.docx_has_heading1(dir)) {
                     values <- gsub("{section}", "", values, fixed = TRUE)
                 }
                 .docx_fill_bookmarks(dir, values)
@@ -259,164 +251,33 @@ pub_pp_docx_lock <- function() {
     values
 }
 
-#' Prepare the top-level headings of an unpacked DOCX file for `{section}`
+#' Whether an unpacked DOCX file has a paragraph of the style "Heading 1"
 #'
-#' Word's `STYLEREF "Heading 1"` sees only paragraphs of that style. So the unnumbered
-#' top-level headings after the first numbered one ("Heading 1 Unnumbered") get the
-#' style "Heading 1" with a list of an invisible number (`.docx_add_empty_list()`), if
-#' that is all that "Heading 1 Unnumbered" does (no number, as in pubflow's reference
-#' document): they look the same, keep their outline level (table of contents) and set
-#' `{section}` to their title. Those before it (front matter) keep their style, as do
-#' all of them if the reference document gives "Heading 1 Unnumbered" a look of its
-#' own. The styles are found by name: their ids depend on the language of the
-#' reference document (e.g. "berschrift1" in German).
-#' @return `TRUE` if the file has a paragraph of the style "Heading 1" (else
-#'   `{section}` must stay empty).
+#' By the style's name: its id depends on the language of the reference document
+#' (e.g. "berschrift1" in German).
 #' @noRd
-.docx_section_headings <- function(dir) {
+.docx_has_heading1 <- function(dir) {
     styles <- xml2::read_xml(file.path(dir, "word", "styles.xml"))
-    style <- function(name) {
-        xpath <- sprintf(
+    id <- xml2::xml_attr(
+        xml2::xml_find_first(
+            styles,
             paste0(
                 "//w:style[@w:type = 'paragraph' and translate(w:name/@w:val, ",
-                "'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') = '%s']"
+                "'HEADING', 'heading') = 'heading 1']"
             ),
-            name
-        )
-        xml2::xml_find_first(styles, xpath, .w_ns)
-    }
-    heading1 <- xml2::xml_attr(style("heading 1"), "w:styleId", ns = .w_ns)
-    if (is.na(heading1)) {
+            .w_ns
+        ),
+        "w:styleId",
+        ns = .w_ns
+    )
+    if (is.na(id)) {
         return(FALSE)
     }
-    file <- file.path(dir, "word", "document.xml")
-    xml <- xml2::read_xml(file)
-    pStyle <- "w:pPr/w:pStyle[@w:val = '%s']"
-    first <- xml2::xml_find_first(
-        xml,
-        sprintf(paste0("//w:p[", pStyle, "]"), heading1),
-        .w_ns
+    xml <- xml2::read_xml(file.path(dir, "word", "document.xml"))
+    !inherits(
+        xml2::xml_find_first(xml, sprintf("//w:pStyle[@w:val = '%s']", id), .w_ns),
+        "xml_missing"
     )
-    if (inherits(first, "xml_missing")) {
-        return(FALSE)
-    }
-    unnumbered <- style("heading 1 unnumbered")
-    plain <- xml2::xml_find_lgl(
-        unnumbered,
-        sprintf(
-            paste0(
-                "w:basedOn/@w:val = '%s' and not(w:rPr) and not(w:pPr/*[not(",
-                "self::w:numPr[w:numId/@w:val = '0'] or ",
-                "self::w:outlineLvl[@w:val = '0'])])"
-            ),
-            heading1
-        ),
-        .w_ns
-    )
-    if (!isTRUE(plain)) {
-        return(TRUE)
-    }
-    later <- xml2::xml_find_all(
-        first,
-        sprintf(
-            paste0("following::w:p/", pStyle),
-            xml2::xml_attr(unnumbered, "w:styleId", ns = .w_ns)
-        ),
-        .w_ns
-    )
-    if (length(later) == 0L) {
-        return(TRUE)
-    }
-    numId <- .docx_add_empty_list(dir)
-    for (node in later) {
-        xml2::xml_set_attr(node, "w:val", heading1, ns = .w_ns)
-        pPr <- xml2::xml_parent(node)
-        xml2::xml_remove(xml2::xml_find_all(pPr, "w:numPr", .w_ns))
-        numPr <- .docx_add_ordered_child(pPr, "numPr", .pPr_order)
-        values <- c("w:ilvl" = "0", "w:numId" = numId)
-        for (name in names(values)) {
-            xml2::xml_set_attr(
-                xml2::xml_add_child(numPr, name),
-                "w:val",
-                values[[name]],
-                ns = .w_ns
-            )
-        }
-    }
-    xml2::write_xml(xml, file, options = "as_xml")
-    TRUE
-}
-
-#' Add a list with an invisible number to the numbering part of an unpacked DOCX file
-#'
-#' For the unnumbered headings of the style "Heading 1": with the numbering switched
-#' off (`numId` 0) or an empty number, Word's `STYLEREF "Heading 1" \\n` shows the
-#' number "0"; this list's number is a zero-width space. The level has no indent or
-#' suffix of its own, so the heading keeps the look of the style.
-#' @return `character(1)` the `numId` of the list.
-#' @noRd
-.docx_add_empty_list <- function(dir) {
-    file <- file.path(dir, "word", "numbering.xml")
-    # pandoc always writes the numbering part
-    xml <- xml2::read_xml(file)
-    next_id <- function(xpath) {
-        ids <- as.integer(xml2::xml_text(xml2::xml_find_all(xml, xpath, .w_ns)))
-        as.character(max(c(0L, ids), na.rm = TRUE) + 1L)
-    }
-    abstract_id <- next_id("w:abstractNum/@w:abstractNumId")
-    num_id <- next_id("w:num/@w:numId")
-    # schema order: w:numPicBullet, w:abstractNum, w:num, w:numIdMacAtCleanup
-    abstract <- .docx_add_after_last(
-        xml,
-        "w:abstractNum",
-        "w:numPicBullet | w:abstractNum"
-    )
-    .docx_set_w_attrs(abstract, abstractNumId = abstract_id)
-    .docx_set_w_attrs(
-        xml2::xml_add_child(abstract, "w:nsid"),
-        val = sprintf("%08X", 0x50460000L + as.integer(abstract_id))
-    )
-    .docx_set_w_attrs(
-        xml2::xml_add_child(abstract, "w:multiLevelType"),
-        val = "singleLevel"
-    )
-    lvl <- xml2::xml_add_child(abstract, "w:lvl")
-    .docx_set_w_attrs(lvl, ilvl = "0")
-    level <- c(
-        start = "1",
-        numFmt = "none",
-        suff = "nothing",
-        lvlText = "\u200b",
-        lvlJc = "left"
-    )
-    for (name in names(level)) {
-        .docx_set_w_attrs(
-            xml2::xml_add_child(lvl, paste0("w:", name)),
-            val = level[[name]]
-        )
-    }
-    num <- .docx_add_after_last(xml, "w:num", "w:numPicBullet | w:abstractNum | w:num")
-    .docx_set_w_attrs(num, numId = num_id)
-    .docx_set_w_attrs(xml2::xml_add_child(num, "w:abstractNumId"), val = abstract_id)
-    xml2::write_xml(xml, file, options = "as_xml")
-    num_id
-}
-
-.docx_add_after_last <- function(xml, name, xpath) {
-    before <- xml2::xml_find_all(xml, xpath, .w_ns)
-    if (length(before) > 0L) {
-        xml2::xml_add_sibling(before[[length(before)]], name, .where = "after")
-    } else {
-        xml2::xml_add_child(xml, name, .where = 0L)
-    }
-}
-
-.docx_set_w_attrs <- function(node, ...) {
-    values <- c(...)
-    for (name in names(values)) {
-        xml2::xml_set_attr(node, paste0("w:", name), values[[name]], ns = .w_ns)
-    }
-    invisible(node)
 }
 
 #' Set the text of bookmarks in the header and footer parts
