@@ -155,10 +155,14 @@
 #'
 #' pubflow's header file sets the default: the page number ("Page x / N") at the right
 #' of the footer. The labels are set at the start of the document, after babel or
-#' polyglossia have set theirs. `{section}` becomes the first mark of the page in the
-#' mark class `pubflow-section` (the last one before if the page has none), which a
-#' numbered level-1 section inserts with its number and title; `\\sectionmark` keeps
-#' setting LaTeX's own marks (e.g. `\\rightmark` of a preamble).
+#' polyglossia have set theirs. `{section}` becomes `\\pubflowsection`: the first mark
+#' of the page in the e-TeX mark class `\\pubflow@sectionmarks` (the last one before
+#' if the page has none), which a numbered level-1 section inserts with its number and
+#' title. TeX sets these marks when it breaks the page, so they stay right where
+#' LaTeX's own mark classes (`\\FirstMark`) get lost: on landscape pages (lscape
+#' rotates the page into a box) and, in older LaTeX (TeX Live 2024), on pages that a
+#' longtable breaks. `\\sectionmark` keeps setting LaTeX's own marks (e.g.
+#' `\\rightmark` of a preamble).
 #' @param meta metadata of the document.
 #' @param labels `list(table, figure)` words of the captions.
 #' @noRd
@@ -174,7 +178,7 @@
             \(value) {
                 paste(
                     .latex_text(.split_section_token(value)),
-                    collapse = "\\FirstMark{pubflow-section}"
+                    collapse = "\\pubflowsection{}"
                 )
             },
             character(1)
@@ -202,14 +206,15 @@
 .latex_section_mark <- function() {
     c(
         "% current section of the header and footer lines ({section})",
-        "\\NewMarkClass{pubflow-section}",
         "\\makeatletter",
+        "\\newmarks\\pubflow@sectionmarks",
         "\\let\\pubflow@sectionmark\\sectionmark",
         paste0(
             "\\renewcommand{\\sectionmark}[1]{\\pubflow@sectionmark{#1}",
             "\\ifnum\\c@secnumdepth>\\z@",
-            "\\InsertMark{pubflow-section}{\\thesection\\quad #1}\\fi}"
+            "\\marks\\pubflow@sectionmarks{\\thesection\\quad\\unexpanded{#1}}\\fi}"
         ),
+        "\\newcommand{\\pubflowsection}{\\firstmarks\\pubflow@sectionmarks}",
         "\\makeatother"
     )
 }

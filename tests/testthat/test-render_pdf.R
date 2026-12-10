@@ -129,6 +129,31 @@ describe("pub_render(format = \"pdf\")", {
         }
     })
 
+    it("shows the section of landscape pages for {section} via both engines", {
+        # lscape rotates the page into a box, where LaTeX's own marks get lost
+        landscaped <- pub_doc(
+            pub_section("Alpha", "Text."),
+            pub_section(
+                "Wide",
+                pub_table(data.frame(a = 1:120), caption = "Long"),
+                landscape = TRUE
+            ),
+            pub_section("Gamma", "After."),
+            meta = list(header = c(left = "Report", right = "{section}"))
+        )
+        for (engine in c("xelatex", "typst")) {
+            res <- pages(render(landscaped, engine))
+            wide <- which(res$landscape)
+
+            expect_gte(length(wide), 2L)
+            for (i in wide) {
+                expect_match(res$text[[i]], "2\\s+Wide", info = engine)
+                expect_no_match(res$text[[i]], "1\\s+Alpha", info = engine)
+            }
+            expect_match(res$text[[res$n]], "Report\\s+3\\s+Gamma", info = engine)
+        }
+    })
+
     it("leaves out header and footer on a plain first page via both engines", {
         plain <- pub_doc(
             pub_section("S", "Text."),
@@ -512,9 +537,9 @@ describe("header and footer", {
 
         expect_identical(lines[seq_along(.latex_section_mark())], .latex_section_mark())
         expect_true(
-            "\\fancyhead[R]{Part: \\FirstMark{pubflow-section} \\& more}" %in% lines
+            "\\fancyhead[R]{Part: \\pubflowsection{} \\& more}" %in% lines
         )
-        expect_false(any(grepl("NewMarkClass", .latex_head_foot(meta, labels))))
+        expect_false(any(grepl("newmarks", .latex_head_foot(meta, labels))))
     })
 
     it("pass {section} to the Typst template as it is", {
