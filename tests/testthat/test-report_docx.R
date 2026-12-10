@@ -329,8 +329,8 @@ describe("pub_pp_docx_header_footer()", {
             ns = .w_ns
         )
         expect_identical(values[1:2], c("Heading1", "0"))
-        # a list with an empty number: with numId 0, Word's field shows "0"
-        expect_identical(docx_list_text(path, values[[3L]]), "")
+        # a list with an invisible number: with numId 0, Word's field shows "0"
+        expect_identical(docx_list_text(path, values[[3L]]), "\u200b")
         expect_identical(docx_bad_parts(path), character())
     })
 
@@ -900,10 +900,10 @@ describe("pub_render(format = \"docx\") with the post-processors", {
         pub_pp_docx_header_footer()(path, doc, pub_report_spec("docx"))
         xml <- docx_xml(path)
 
-        # STYLEREF "Heading 1" finds the annex: its style with an empty number
+        # STYLEREF "Heading 1" finds the annex: its style with an invisible number
         annex <- heading(xml, "Annex")
         expect_identical(annex$style, "Heading1")
-        expect_identical(docx_list_text(path, annex$numId), "")
+        expect_identical(docx_list_text(path, annex$numId), "\u200b")
         expect_identical(count(xml, "//w:numPr"), 1L)
         # the front matter keeps its style, as does the numbered section
         expect_identical(

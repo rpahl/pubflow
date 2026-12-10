@@ -46,7 +46,7 @@
 #'   numbers none), where Word would show an error text. The number comes from the
 #'   list numbering of "Heading 1", as in pubflow's reference document. So that the
 #'   fields find them, the unnumbered top-level sections after the first numbered one
-#'   get the style "Heading 1" with a list of an empty number, if the reference
+#'   get the style "Heading 1" with a list of an invisible number, if the reference
 #'   document defines "Heading 1 Unnumbered" that way (as pubflow's does); otherwise
 #'   they keep their style and don't change `{section}`. For them the fields show the
 #'   title after the em space that otherwise separates it from the number.
@@ -263,7 +263,7 @@ pub_pp_docx_lock <- function() {
 #'
 #' Word's `STYLEREF "Heading 1"` sees only paragraphs of that style. So the unnumbered
 #' top-level headings after the first numbered one ("Heading 1 Unnumbered") get the
-#' style "Heading 1" with a list of an empty number (`.docx_add_empty_list()`), if
+#' style "Heading 1" with a list of an invisible number (`.docx_add_empty_list()`), if
 #' that is all that "Heading 1 Unnumbered" does (no number, as in pubflow's reference
 #' document): they look the same, keep their outline level (table of contents) and set
 #' `{section}` to their title. Those before it (front matter) keep their style, as do
@@ -347,12 +347,12 @@ pub_pp_docx_lock <- function() {
     TRUE
 }
 
-#' Add a list whose number is empty to the numbering part of an unpacked DOCX file
+#' Add a list with an invisible number to the numbering part of an unpacked DOCX file
 #'
 #' For the unnumbered headings of the style "Heading 1": with the numbering switched
-#' off (`numId` 0), Word's `STYLEREF "Heading 1" \\n` shows the number "0"; with this
-#' list it shows nothing. The level has no indent or suffix of its own, so the heading
-#' keeps the look of the style.
+#' off (`numId` 0) or an empty number, Word's `STYLEREF "Heading 1" \\n` shows the
+#' number "0"; this list's number is a zero-width space. The level has no indent or
+#' suffix of its own, so the heading keeps the look of the style.
 #' @return `character(1)` the `numId` of the list.
 #' @noRd
 .docx_add_empty_list <- function(dir) {
@@ -386,7 +386,7 @@ pub_pp_docx_lock <- function() {
         start = "1",
         numFmt = "none",
         suff = "nothing",
-        lvlText = "",
+        lvlText = "\u200b",
         lvlJc = "left"
     )
     for (name in names(level)) {
