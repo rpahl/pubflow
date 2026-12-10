@@ -241,6 +241,66 @@ describe("pub_pp_docx_header_footer()", {
         expect_identical(docx_bad_parts(path), character())
     })
 
+    it("writes {section} as fields of the current section", {
+        path <- local_docx_copy()
+        doc <- pub_doc(
+            pub_section("S", "x"),
+            meta = list(footer = c(left = "Part {section}", right = ""))
+        )
+
+        apply_pp(pub_pp_docx_header_footer(), doc, path)
+
+        expect_identical(
+            fields(path),
+            c("STYLEREF \"Heading 1\" \\n", "STYLEREF \"Heading 1\"")
+        )
+        # the text runs around and between the fields (bookmark() reads the field
+        # instructions too)
+        expect_identical(
+            bookmark(path, "footer_left"),
+            "Part  STYLEREF \"Heading 1\" \\n \u2003 STYLEREF \"Heading 1\" "
+        )
+        expect_identical(docx_bad_parts(path), character())
+    })
+
+    it("leaves {section} empty in a file without a \"Heading 1\" paragraph", {
+        path <- local_docx_copy()
+        docx_edit_part(
+            path,
+            "word/document.xml",
+            "w:val=\"Heading1\"",
+            "w:val=\"Heading1Unnumbered\""
+        )
+        doc <- pub_doc(meta = list(footer = c(left = "Part {section}", right = "")))
+
+        apply_pp(pub_pp_docx_header_footer(), doc, path)
+
+        expect_identical(fields(path), character())
+        expect_identical(bookmark(path, "footer_left"), "Part ")
+    })
+
+    it("finds \"Heading 1\" by its name, whatever its id", {
+        path <- local_docx_copy()
+        # a German reference document: the id is the translated name
+        docx_edit_part(
+            path,
+            "word/styles.xml",
+            "w:styleId=\"Heading1\"",
+            "w:styleId=\"berschrift1\""
+        )
+        docx_edit_part(
+            path,
+            "word/document.xml",
+            "w:val=\"Heading1\"",
+            "w:val=\"berschrift1\""
+        )
+        doc <- pub_doc(meta = list(footer = c(left = "{section}", right = "")))
+
+        apply_pp(pub_pp_docx_header_footer(), doc, path)
+
+        expect_length(fields(path), 2L)
+    })
+
     it("replaces the page number with a right footer line", {
         path <- local_docx_copy()
 
@@ -727,6 +787,24 @@ describe("pub_render(format = \"docx\") with the post-processors", {
             footer,
             paste0("^A. User at 08-Oct-2026 12:00:00 UTC ", "\\(demo v1.0\\)Page")
         )
+    })
+
+    it("writes {section} only if the file has a numbered top-level section", {
+        lines <- list(header = c(left = "{section}"))
+        styleref <- "//w:instrText[contains(., 'STYLEREF')]"
+        numbered <- pub_doc(pub_section("S", "x"), meta = lines)
+        unnumbered <- pub_doc(pub_section("S", "x", numbered = FALSE), meta = lines)
+
+        expect_identical(
+            count(docx_xml(render(numbered), "word/header1.xml"), styleref),
+            2L
+        )
+        for (path in list(
+            render(unnumbered),
+            render(numbered, number_sections = FALSE)
+        )) {
+            expect_identical(count(docx_xml(path, "word/header1.xml"), styleref), 0L)
+        }
     })
 
     it("writes a file that pandoc reads, with no extra declarations", {

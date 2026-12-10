@@ -16,6 +16,7 @@ pub_report_spec(
   number_sections = TRUE,
   labels = list(table = "Table", figure = "Figure"),
   page = NULL,
+  plain_first_page = NULL,
   figure = NULL,
   placeholder_color = NULL,
   lock = NULL,
@@ -56,6 +57,9 @@ or author).}
 \item{labels}{Named list of the caption words \code{table} and \code{figure}.}
 
 \item{page}{A \code{\link[=pub_page]{pub_page()}} or \code{NULL}.}
+
+\item{plain_first_page}{\code{TRUE}: no header and footer on the first page (see
+Details), \code{FALSE} (DOCX and PDF) or \code{NULL}: header and footer on every page.}
 
 \item{figure}{Device settings of figures (see Details) or \code{NULL}.}
 
@@ -110,6 +114,7 @@ document's "Placeholder" style sets the colour.\tabular{lllll}{
    \code{number_sections} \tab numbers \tab heading styles \tab numbers \tab numbers \cr
    \code{labels} \tab captions \tab captions \tab captions \tab captions \cr
    \code{page} \tab - \tab every section \tab page \tab - \cr
+   \code{plain_first_page} \tab - \tab different first page \tab first page \tab - \cr
    \code{figure} devices \tab png, svg \tab png \tab png, pdf / png, svg \tab png, svg \cr
    \code{placeholder_color} \tab CSS colour \tab - \tab text colour \tab - \cr
    \code{lock} \tab - \tab tables, figures, header, footer \tab - \tab - \cr
@@ -153,6 +158,10 @@ matter places a \code{\link[=pub_toc]{pub_toc()}} itself.
 \item \code{number_sections}: \code{FALSE} leaves every heading unnumbered (in Word the "Heading n
 Unnumbered" styles).
 \item \code{labels}: the words before the caption numbers, \code{list(table, figure)}.
+\item \code{plain_first_page}: \code{TRUE} leaves out the header and footer on the first page,
+e.g. on a title page; the pages keep their numbers. Word gets a different first
+page, whose header and footer stay empty unless the reference document has its
+own first-page header and footer.
 \item \code{page}: a \code{\link[=pub_page]{pub_page()}}.
 \itemize{
 \item By default, DOCX keeps the page of the reference document and PDF is A4 portrait
@@ -224,7 +233,9 @@ that
 \item writes \verb{$header-includes$} (page orientation and caption labels);
 \item shows the title block only if \verb{$title-block$} is set;
 \item takes the header and footer lines from \verb{$header-left$} to \verb{$footer-right$} (an
-empty part also sets \verb{$footer-right-empty$} etc.).
+empty part also sets \verb{$footer-right-empty$} etc.) and shows the current section
+for the text \code{{section}} in them;
+\item leaves them out on the first page if \verb{$plain-first-page$} is set.
 }
 }
 }

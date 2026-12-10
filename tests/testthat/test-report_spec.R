@@ -70,7 +70,9 @@ describe("pub_report_spec()", {
             list("md", placeholder_color = "#000000"),
             list("pdf", lock = TRUE),
             list("html", lock = FALSE),
-            list("md", pandoc_args = "--toc")
+            list("md", pandoc_args = "--toc"),
+            list("html", plain_first_page = TRUE),
+            list("md", plain_first_page = TRUE)
         )
         for (args in cases) {
             expect_error(
@@ -131,6 +133,10 @@ describe("pub_report_spec()", {
             "`front_matter` must be a function"
         )
         expect_error(pub_report_spec("md", toc = NA), "`toc` must be")
+        expect_error(
+            pub_report_spec("pdf", plain_first_page = "yes"),
+            "`plain_first_page` must be"
+        )
         expect_error(
             pub_report_spec("md", number_sections = 1),
             "`number_sections` must be"
@@ -356,6 +362,14 @@ describe(".spec_lines()", {
             expect_false(field %in% names(html), info = field)
         }
         expect_false("placeholder_color" %in% names(docx))
+        expect_identical(pdf[["plain_first_page"]], "no")
+        expect_identical(
+            .spec_lines(pub_report_spec("docx", plain_first_page = TRUE))[[
+                "plain_first_page"
+            ]],
+            "yes"
+        )
+        expect_false("plain_first_page" %in% names(html))
     })
 })
 

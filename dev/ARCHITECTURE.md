@@ -483,7 +483,7 @@ renderers only read a flat settings list.
 DOCX **post-processors** (`report_docx.R`, D33) edit the finished file
 with xml2 + zip: `pub_pp_docx_header_footer()` fills the header/footer
 bookmarks of the reference document (with `{trace}` →
-`pub_trace_stamp()`), `pub_pp_docx_lock()` wraps the header/footer content
+`pub_trace_stamp()`, `{section}` → STYLEREF fields), `pub_pp_docx_lock()` wraps the header/footer content
 in locked content controls (`pub_markdown()` writes those of the tables and
 figures itself).
 

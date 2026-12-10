@@ -49,7 +49,12 @@
     properties <- if (!is.null(front)) {
         list(title = doc$meta[["title"]], creator = doc$meta[["author"]])
     }
-    .docx_complete_sections(output, page = settings$page, properties = properties)
+    .docx_complete_sections(
+        output,
+        page = settings$page,
+        properties = properties,
+        plain_first_page = settings$plain_first_page
+    )
     output
 }
 
@@ -143,9 +148,17 @@
 #'   landscape.
 #' @param properties `list(title, creator)` for `docProps/core.xml` (the document's
 #'   title and author when front matter replaces the title block) or `NULL`.
+#' @param plain_first_page `TRUE`: the first section gets a different first page
+#'   (`w:titlePg`); without first-page header and footer of its own, its header and
+#'   footer are empty.
 #' @return `path`, invisibly.
 #' @noRd
-.docx_complete_sections <- function(path, page = NULL, properties = NULL) {
+.docx_complete_sections <- function(
+    path,
+    page = NULL,
+    properties = NULL,
+    plain_first_page = FALSE
+) {
     dir <- tempfile("pubflow-docx-")
     on.exit(unlink(dir, recursive = TRUE), add = TRUE)
     zip::unzip(path, files = "word/document.xml", exdir = dir)
@@ -155,12 +168,20 @@
     body <- xml2::xml_find_first(xml, "/w:document/w:body", ns)
     breaks <- xml2::xml_find_all(body, "w:p/w:pPr/w:sectPr", ns)
     properties <- Filter(Negate(is.null), properties)
-    if (length(breaks) == 0L && is.null(page) && length(properties) == 0L) {
+    if (
+        length(breaks) == 0L &&
+            is.null(page) &&
+            length(properties) == 0L &&
+            !plain_first_page
+    ) {
         return(invisible(path))
     }
     last <- xml2::xml_find_first(body, "w:sectPr", ns)
     if (!is.null(page)) {
         .docx_set_page(last, page, ns)
+    }
+    if (plain_first_page) {
+        .docx_set_title_page(last, ns)
     }
     .docx_copy_sections(body, breaks, last, ns)
     zip::unzip(path, exdir = dir)
@@ -207,6 +228,22 @@
         xml2::xml_remove(xml2::xml_find_all(last, "w:titlePg", ns))
     }
     invisible()
+}
+
+#' Give a section a different first page (`w:titlePg`, also one switched off)
+#' @param sectPr a `w:sectPr` node, changed in place.
+#' @param ns namespaces of the document.
+#' @return `sectPr`, invisibly.
+#' @noRd
+.docx_set_title_page <- function(sectPr, ns) {
+    titlePg <- xml2::xml_find_first(sectPr, "w:titlePg", ns)
+    if (inherits(titlePg, "xml_missing")) {
+        .docx_add_sectPr_child(sectPr, "titlePg")
+    } else {
+        # removing a prefixed attribute needs `ns`
+        xml2::xml_set_attr(titlePg, "w:val", NULL, ns = ns)
+    }
+    invisible(sectPr)
 }
 
 #' Set the page size and margins of a section (twips, see `.docx_twips()`)
@@ -268,24 +305,7 @@
     }
     dims <- sort(dims, decreasing = landscape)
     if (inherits(pgSz, "xml_missing")) {
-        # schema order: w:pgSz follows the header and footer references, w:footnotePr,
-        # w:endnotePr and w:type, and comes before all other children
-        before <- c(
-            "headerReference",
-            "footerReference",
-            "footnotePr",
-            "endnotePr",
-            "type"
-        )
-        children <- xml2::xml_children(sectPr)
-        last <- max(which(xml2::xml_name(children) %in% before), 0L)
-        pgSz <- if (last > 0L) {
-            xml2::xml_add_sibling(children[[last]], "w:pgSz", .where = "after")
-        } else if (length(children) > 0L) {
-            xml2::xml_add_sibling(children[[1L]], "w:pgSz", .where = "before")
-        } else {
-            xml2::xml_add_child(sectPr, "w:pgSz")
-        }
+        pgSz <- .docx_add_sectPr_child(sectPr, "pgSz")
     }
     xml2::xml_set_attr(pgSz, "w:w", format(dims[[1L]], scientific = FALSE))
     xml2::xml_set_attr(pgSz, "w:h", format(dims[[2L]], scientific = FALSE))
@@ -293,6 +313,57 @@
     xml2::xml_set_attr(pgSz, "w:orient", if (landscape) "landscape", ns = ns)
     invisible(sectPr)
 }
+
+
+#' Add a child to a section's properties at its place in the schema order (after the
+#' children that come before it)
+#' @param sectPr a `w:sectPr` node, changed in place.
+#' @param name name of the child without prefix, one of `.sectPr_order`.
+#' @return the new child.
+#' @noRd
+.docx_add_sectPr_child <- function(sectPr, name) {
+    children <- xml2::xml_children(sectPr)
+    rank <- match(xml2::xml_name(children), .sectPr_order)
+    before <- which(rank < match(name, .sectPr_order))
+    if (length(before) > 0L) {
+        xml2::xml_add_sibling(
+            children[[max(before)]],
+            paste0("w:", name),
+            .where = "after"
+        )
+    } else if (length(children) > 0L) {
+        xml2::xml_add_sibling(children[[1L]], paste0("w:", name), .where = "before")
+    } else {
+        xml2::xml_add_child(sectPr, paste0("w:", name))
+    }
+}
+
+#' Children of `w:sectPr` in schema order (CT_SectPr)
+#' @noRd
+.sectPr_order <- c(
+    "headerReference",
+    "footerReference",
+    "footnotePr",
+    "endnotePr",
+    "type",
+    "pgSz",
+    "pgMar",
+    "paperSrc",
+    "pgBorders",
+    "lnNumType",
+    "pgNumType",
+    "cols",
+    "formProt",
+    "vAlign",
+    "noEndnote",
+    "titlePg",
+    "textDirection",
+    "bidi",
+    "rtlGutter",
+    "docGrid",
+    "printerSettings",
+    "sectPrChange"
+)
 
 
 # ---------------

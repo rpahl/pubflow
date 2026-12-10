@@ -73,8 +73,9 @@ Quarto.
 ## The example
 
 The document of the previous vignettes: a table and a figure of a linear model
-of the ozone concentration. Its header and footer lines have the token
-`{trace}`, which becomes the trace stamp of the report.
+of the ozone concentration. Its header and footer lines have the tokens
+`{trace}`, which becomes the trace stamp of the report, and `{section}`, which
+shows the current section.
 
 ```{r doc}
 library(pipeflow)
@@ -105,7 +106,7 @@ doc <- pub_doc(
     ),
     title = "Ozone in New York",
     meta = list(
-        header = c(left = "Ozone study", right = "Draft"),
+        header = c(left = "Ozone study", right = "{section}"),
         footer = c(left = "{trace}")
     )
 )

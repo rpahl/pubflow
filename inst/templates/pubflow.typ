@@ -8,8 +8,14 @@
 //   `footer-right` (pandoc escapes them); "Page x / N" at the right of the
 //   footer unless `footer-right` is set (an empty one is passed as
 //   `footer-right-empty`, as pandoc treats an empty string as unset);
-// - captions above tables, below images; table cells neither justified
-//   nor hyphenated;
+//   `{section}` in them shows the current numbered level-1 heading (the
+//   first on the page, else the last before); none on the first page with
+//   the variable `plain-first-page`;
+// - a header or footer line without a centre part gives the left part the
+//   width that the right part leaves (a long left part wraps only then);
+// - captions above tables, below images; a caption above stays on the page
+//   of what follows it (a heading before it too, headings being sticky);
+//   table cells neither justified nor hyphenated;
 // - the title block only if the variable `title-block` is set (pubflow
 //   leaves it out when front matter replaces it; the title and author stay
 //   in the document's properties);
@@ -48,6 +54,9 @@
   kind: image
 ): set figure.caption(position: $if(figure-caption-position)$$figure-caption-position$$else$bottom$endif$)
 
+// A caption above its table or figure isn't left alone at the bottom of a page
+#show figure.caption: it => if it.position == top { block(sticky: true, it) } else { it }
+
 $if(highlighting-definitions)$
 // syntax highlighting functions from skylighting:
 $highlighting-definitions$
@@ -65,15 +74,44 @@ $endif$
   }
 }
 
-// A header or footer line: left, centre and right part
+// The current numbered level-1 heading with its number: the first on the
+// page, else the last one before
+#let pubflow-section() = context {
+  let page = here().page()
+  let numbered = query(heading.where(level: 1)).filter(it => it.numbering != none)
+  let current = numbered.find(it => it.location().page() == page)
+  if current == none {
+    current = numbered.filter(it => it.location().page() < page).at(-1, default: none)
+  }
+  if current != none {
+    numbering(current.numbering, ..counter(heading).at(current.location()))
+    h(1em)
+    current.body
+  }
+}
+
+// A header or footer line: left, centre and right part. Without a centre
+// part, the left part gets the width that the right part leaves, unless the
+// right part takes more than half of the line (both get half then).
 #let pubflow-line(parts) = {
   set text(size: 0.85em)
-  grid(
-    columns: (1fr, auto, 1fr),
-    column-gutter: 1em,
-    align: (left, center, right),
-    ..parts.map(part => if part == none { [] } else { part }),
-  )
+  show "{section}": _ => pubflow-section()
+  let (left-part, center-part, right-part) = parts.map(part => if part == none { [] } else { part })
+  if parts.at(1) == none {
+    layout(size => grid(
+      columns: if measure(right-part).width <= size.width / 2 { (1fr, auto) } else { (1fr, 1fr) },
+      column-gutter: 1em,
+      align: (left + top, right + top),
+      left-part, right-part,
+    ))
+  } else {
+    grid(
+      columns: (1fr, auto, 1fr),
+      column-gutter: 1em,
+      align: (left, center, right),
+      left-part, center-part, right-part,
+    )
+  }
 }
 
 #let conf(
@@ -103,6 +141,7 @@ $endif$
   header: (none, none, none),
   footer: (none, none, none),
   title-block: true,
+  plain-first-page: false,
   doc,
 ) = {
   set document(
@@ -112,13 +151,17 @@ $endif$
   set document(
       author: authors.map(author => content-to-string(author.name)).join(", ", last: " & "),
   ) if authors != none and authors != ()
+  // A header or footer line, none on a plain first page
+  let page-line(parts) = context {
+    if not (plain-first-page and here().page() == 1) { pubflow-line(parts) }
+  }
   set page(
     paper: paper,
     margin: margin,
     numbering: pagenumbering,
     columns: cols,
-    header: pubflow-line(header),
-    footer: pubflow-line(footer),
+    header: page-line(header),
+    footer: page-line(footer),
   )
 
   set par(
@@ -290,6 +333,7 @@ $endif$
   ),
   cols: $if(columns)$$columns$$else$1$endif$,
   title-block: $if(title-block)$true$else$false$endif$,
+  plain-first-page: $if(plain-first-page)$true$else$false$endif$,
   doc,
 )
 
