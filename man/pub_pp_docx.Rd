@@ -55,8 +55,10 @@ in a file without such a paragraph (no numbered top-level section, or a spec tha
 numbers none), where Word would show an error text. The number comes from the
 list numbering of "Heading 1", as in pubflow's reference document. So that the
 fields find them, the unnumbered top-level sections after the first numbered one
-get the style "Heading 1" with the numbering switched off, the definition of
-"Heading 1 Unnumbered" in pubflow's reference document.
+get the style "Heading 1" with the numbering switched off, if the reference
+document defines "Heading 1 Unnumbered" that way (as pubflow's does); otherwise
+they keep their style and don't change \code{{section}}. For them the fields show the
+title after the em space that otherwise separates it from the number.
 \item The text takes the format of the first run in the bookmark that has one.
 \item It goes into every header and footer of the file that has the bookmark. Settings of
 the reference document (e.g. different first or even pages) are kept.

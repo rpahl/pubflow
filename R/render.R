@@ -77,8 +77,10 @@
 #'   page, else the last one before: its number and title, or only the title of an
 #'   unnumbered one. Pages before the first numbered section (front matter, table of
 #'   contents) show nothing (in Word, which looks for the section itself, the first
-#'   one; see [pub_pp_docx_header_footer()]). With xelatex, top-level sections must be
-#'   LaTeX `\\section`s (pandoc's default, not `--top-level-division=chapter`).
+#'   one; see [pub_pp_docx_header_footer()]). In PDF, a list of figures or tables
+#'   after the first numbered section counts as an unnumbered section, not in Word.
+#'   With xelatex, top-level sections must be LaTeX `\\section`s (pandoc's default,
+#'   not `--top-level-division=chapter`).
 #' * The footer gets "Page x / N" at the right unless the `footer` has a `right` part.
 #' * `pub_report_spec(plain_first_page = TRUE)` leaves out the header and footer on the
 #'   first page, e.g. on a title page.

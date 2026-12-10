@@ -221,8 +221,9 @@
         "\\AtBeginDocument{\\let\\pubflow@section\\section",
         "\\renewcommand{\\section}{\\@ifstar{\\pubflow@ssection}{\\pubflow@section}}}",
         paste0(
-            "\\newcommand{\\pubflow@ssection}[1]{\\pubflow@section*{#1}\\ifnum",
-            "\\c@section>\\z@\\marks\\pubflow@sectionmarks{\\unexpanded{#1}}\\fi}"
+            "\\newcommand{\\pubflow@ssection}[1]{\\pubflow@section*{#1}",
+            "\\ifnum\\c@section>\\z@",
+            "\\marks\\pubflow@sectionmarks{\\unexpanded{#1}}\\nobreak\\fi}"
         ),
         "\\newcommand{\\pubflowsection}{\\firstmarks\\pubflow@sectionmarks}",
         "\\makeatother"

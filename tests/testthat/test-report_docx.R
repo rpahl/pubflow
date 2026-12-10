@@ -301,6 +301,68 @@ describe("pub_pp_docx_header_footer()", {
         expect_length(fields(path), 2L)
     })
 
+    it("gives an unnumbered top-level heading the style \"Heading 1\" for {section}", {
+        path <- local_docx_copy()
+        # a second, unnumbered top-level heading with numbering of its own
+        docx_edit_part(
+            path,
+            "word/document.xml",
+            "<w:sectPr>",
+            paste0(
+                "<w:p><w:pPr><w:pStyle w:val=\"Heading1Unnumbered\"/><w:numPr>",
+                "<w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr>",
+                "<w:r><w:t>Annex</w:t></w:r></w:p><w:sectPr>"
+            )
+        )
+        doc <- pub_doc(meta = list(footer = c(left = "{section}", right = "")))
+
+        apply_pp(pub_pp_docx_header_footer(), doc, path)
+
+        annex <- xml2::xml_find_first(
+            docx_xml(path),
+            "//w:p[normalize-space(.) = 'Annex']/w:pPr",
+            .w_ns
+        )
+        expect_identical(
+            xml2::xml_attr(
+                xml2::xml_find_all(annex, "w:pStyle | w:numPr/*", .w_ns),
+                "w:val",
+                ns = .w_ns
+            ),
+            c("Heading1", "0", "0")
+        )
+        expect_identical(docx_bad_parts(path), character())
+    })
+
+    it("keeps \"Heading 1 Unnumbered\" if the reference gives it a look of its own", {
+        path <- local_docx_copy()
+        docx_edit_part(
+            path,
+            "word/styles.xml",
+            "<w:numId w:val=\"0\" /></w:numPr><w:outlineLvl w:val=\"0\" /></w:pPr>",
+            paste0(
+                "<w:numId w:val=\"0\" /></w:numPr><w:outlineLvl w:val=\"0\" />",
+                "<w:jc w:val=\"center\"/></w:pPr>"
+            )
+        )
+        docx_edit_part(
+            path,
+            "word/document.xml",
+            "<w:sectPr>",
+            paste0(
+                "<w:p><w:pPr><w:pStyle w:val=\"Heading1Unnumbered\"/></w:pPr>",
+                "<w:r><w:t>Annex</w:t></w:r></w:p><w:sectPr>"
+            )
+        )
+        doc <- pub_doc(meta = list(footer = c(left = "{section}", right = "")))
+
+        apply_pp(pub_pp_docx_header_footer(), doc, path)
+
+        unnumbered <- "//w:pStyle[@w:val = 'Heading1Unnumbered']"
+        expect_length(xml2::xml_find_all(docx_xml(path), unnumbered, .w_ns), 1L)
+        expect_length(fields(path), 2L)
+    })
+
     it("replaces the page number with a right footer line", {
         path <- local_docx_copy()
 
