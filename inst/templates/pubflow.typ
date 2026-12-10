@@ -8,8 +8,11 @@
 //   `footer-right` (pandoc escapes them); "Page x / N" at the right of the
 //   footer unless `footer-right` is set (an empty one is passed as
 //   `footer-right-empty`, as pandoc treats an empty string as unset);
-// - captions above tables, below images; table cells neither justified
-//   nor hyphenated;
+// - a header or footer line without a centre part gives the left part the
+//   width that the right part leaves (a long left part wraps only then);
+// - captions above tables, below images; a caption above stays on the page
+//   of what follows it (a heading before it too, headings being sticky);
+//   table cells neither justified nor hyphenated;
 // - the title block only if the variable `title-block` is set (pubflow
 //   leaves it out when front matter replaces it; the title and author stay
 //   in the document's properties);
@@ -48,6 +51,9 @@
   kind: image
 ): set figure.caption(position: $if(figure-caption-position)$$figure-caption-position$$else$bottom$endif$)
 
+// A caption above its table or figure isn't left alone at the bottom of a page
+#show figure.caption: it => if it.position == top { block(sticky: true, it) } else { it }
+
 $if(highlighting-definitions)$
 // syntax highlighting functions from skylighting:
 $highlighting-definitions$
@@ -65,15 +71,26 @@ $endif$
   }
 }
 
-// A header or footer line: left, centre and right part
+// A header or footer line: left, centre and right part. Without a centre
+// part, the left part gets the width that the right part leaves.
 #let pubflow-line(parts) = {
   set text(size: 0.85em)
-  grid(
-    columns: (1fr, auto, 1fr),
-    column-gutter: 1em,
-    align: (left, center, right),
-    ..parts.map(part => if part == none { [] } else { part }),
-  )
+  let (left-part, center-part, right-part) = parts.map(part => if part == none { [] } else { part })
+  if parts.at(1) == none {
+    grid(
+      columns: (1fr, auto),
+      column-gutter: 1em,
+      align: (left, right),
+      left-part, right-part,
+    )
+  } else {
+    grid(
+      columns: (1fr, auto, 1fr),
+      column-gutter: 1em,
+      align: (left, center, right),
+      left-part, center-part, right-part,
+    )
+  }
 }
 
 #let conf(

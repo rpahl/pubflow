@@ -66,6 +66,43 @@ describe("pub_render(format = \"pdf\")", {
         }
     })
 
+    it("keeps a long left footer on one line next to the page number via Typst", {
+        left <- strrep("Long footer text ", 5L)
+        res <- pages(render(
+            pub_doc("x", meta = list(footer = c(left = left))),
+            "typst"
+        ))
+
+        expect_match(res$text[[1L]], paste0(trimws(left), "\\s+Page 1 / 1"))
+    })
+
+    it("keeps headings and table captions on the page of the table via Typst", {
+        # tables after texts of growing length: some captions fall on a page end
+        filler <- "A sentence of filler text that takes up some room on the page."
+        sections <- lapply(seq_len(24L), \(i) {
+            pub_section(
+                paste("Part", i),
+                paste(rep(filler, 3L * i), collapse = " "),
+                pub_section(
+                    paste("Table part", i),
+                    pub_table(data.frame(a = 1:30), caption = paste("Values", i))
+                )
+            )
+        })
+        res <- pages(render(do.call(pub_doc, sections), "typst"))
+
+        last <- vapply(
+            res$text,
+            \(text) {
+                lines <- trimws(strsplit(text, "\n", fixed = TRUE)[[1L]])
+                lines <- lines[nzchar(lines) & !grepl("^Page \\d+ / \\d+$", lines)]
+                lines[[length(lines)]]
+            },
+            character(1)
+        )
+        expect_false(any(grepl("Values \\d+$|Table part \\d+$", last)))
+    })
+
     it("draws horizontal rules via both engines", {
         # pandoc >= 3.10.1 writes `#divider()`, which pubflow's Typst template defines
         for (engine in c("xelatex", "typst")) {

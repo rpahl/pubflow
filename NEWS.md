@@ -1,3 +1,11 @@
+# pubflow 0.0.0.9068
+
+* PDF via Typst: a table's caption, and a heading just before it, no longer stay
+  alone at the bottom of a page; they move to the next page with the table.
+* PDF via Typst: a header or footer line without a centre part gives its left part
+  the width that the right part leaves, so a long left footer (e.g. `{trace}`) no
+  longer wraps after a third of the page.
+
 # pubflow 0.0.0.9067
 
 * Rendering no longer fails with "no suitable pandoc was found" when pandoc is
