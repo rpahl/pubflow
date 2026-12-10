@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9067</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9068</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,14 @@
       <small>Source: <a href="https://github.com/rpahl/pubflow/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.0.0.9068" id="pubflow-0009068">pubflow 0.0.0.9068<a class="anchor" aria-label="anchor" href="#pubflow-0009068"></a></h2>
+<ul><li>Header and footer lines can show the current section: <code>{section}</code> becomes the number and title of the current numbered top-level section (in PDF via both engines and in Word), e.g. <code>header = c(right = "{section}")</code>.</li>
+<li>
+<code>pub_report_spec(plain_first_page = TRUE)</code> leaves out the header and footer on the first page of DOCX and PDF reports, e.g. on a title page.</li>
+<li>PDF via Typst: a table’s caption, and a heading just before it, no longer stay alone at the bottom of a page; they move to the next page with the table.</li>
+<li>PDF via Typst: a header or footer line without a centre part gives its left part the width that the right part leaves, so a long left footer (e.g. <a href="https://zachariahmclean.github.io/trace/" class="external-link">trace</a>) no longer wraps after a third of the page.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.0.9067" id="pubflow-0009067">pubflow 0.0.0.9067<a class="anchor" aria-label="anchor" href="#pubflow-0009067"></a></h2>
 <ul><li>Rendering no longer fails with “no suitable pandoc was found” when pandoc is slow to start on a busy machine (e.g. a CI runner or a server rendering in workers): if <code>pandoc --version</code> doesn’t answer within 10 s, pubflow asks again and waits up to 60 s. If pandoc still doesn’t answer, the error says so instead of claiming that pandoc reported no version.</li>

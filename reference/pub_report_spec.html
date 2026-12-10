@@ -9,7 +9,7 @@ front matter, table of contents, page, figures, caption labels and more."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9067</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9068</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,6 +68,7 @@ front matter, table of contents, page, figures, caption labels and more.</p>
 <span>  number_sections <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>table <span class="op">=</span> <span class="st">"Table"</span>, figure <span class="op">=</span> <span class="st">"Figure"</span><span class="op">)</span>,</span>
 <span>  page <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  plain_first_page <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  figure <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  placeholder_color <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  lock <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -133,6 +134,11 @@ or author).</p></dd>
 <dd><p>A <code>pub_page()</code> or <code>NULL</code>.</p></dd>
 
 
+<dt id="arg-plain-first-page">plain_first_page<a class="anchor" aria-label="anchor" href="#arg-plain-first-page"></a></dt>
+<dd><p><code>TRUE</code>: no header and footer on the first page (see
+Details), <code>FALSE</code> (DOCX and PDF) or <code>NULL</code>: header and footer on every page.</p></dd>
+
+
 <dt id="arg-figure">figure<a class="anchor" aria-label="anchor" href="#arg-figure"></a></dt>
 <dd><p>Device settings of figures (see Details) or <code>NULL</code>.</p></dd>
 
@@ -195,7 +201,7 @@ default (for <code>figure</code> and <code>labels</code>, an empty list does too
 
 <p>Every argument acts in every format that can show it. Setting an argument that the
 format can't use is an error, e.g. <code>placeholder_color</code> for DOCX, where the reference
-document's "Placeholder" style sets the colour.</p><table class="table table"><tr><td>Argument</td><td>html</td><td>docx</td><td>pdf (LaTeX / Typst)</td><td>md</td></tr><tr><td><code>reference_docx</code></td><td>-</td><td>template</td><td>-</td><td>-</td></tr><tr><td><code>latex_preamble</code>, <code>typst_template</code></td><td>-</td><td>-</td><td>templates</td><td>-</td></tr><tr><td><code>front_matter</code> replaces</td><td>header</td><td>title block</td><td>title block</td><td>YAML</td></tr><tr><td><code>toc</code>, <code>toc_depth</code></td><td>navigation</td><td>TOC field</td><td>contents</td><td>ignored</td></tr><tr><td><code>number_sections</code></td><td>numbers</td><td>heading styles</td><td>numbers</td><td>numbers</td></tr><tr><td><code>labels</code></td><td>captions</td><td>captions</td><td>captions</td><td>captions</td></tr><tr><td><code>page</code></td><td>-</td><td>every section</td><td>page</td><td>-</td></tr><tr><td><code>figure</code> devices</td><td>png, svg</td><td>png</td><td>png, pdf / png, svg</td><td>png, svg</td></tr><tr><td><code>placeholder_color</code></td><td>CSS colour</td><td>-</td><td>text colour</td><td>-</td></tr><tr><td><code>lock</code></td><td>-</td><td>tables, figures, header, footer</td><td>-</td><td>-</td></tr><tr><td><code>pandoc_args</code></td><td>-</td><td>added</td><td>added</td><td>-</td></tr></table></div>
+document's "Placeholder" style sets the colour.</p><table class="table table"><tr><td>Argument</td><td>html</td><td>docx</td><td>pdf (LaTeX / Typst)</td><td>md</td></tr><tr><td><code>reference_docx</code></td><td>-</td><td>template</td><td>-</td><td>-</td></tr><tr><td><code>latex_preamble</code>, <code>typst_template</code></td><td>-</td><td>-</td><td>templates</td><td>-</td></tr><tr><td><code>front_matter</code> replaces</td><td>header</td><td>title block</td><td>title block</td><td>YAML</td></tr><tr><td><code>toc</code>, <code>toc_depth</code></td><td>navigation</td><td>TOC field</td><td>contents</td><td>ignored</td></tr><tr><td><code>number_sections</code></td><td>numbers</td><td>heading styles</td><td>numbers</td><td>numbers</td></tr><tr><td><code>labels</code></td><td>captions</td><td>captions</td><td>captions</td><td>captions</td></tr><tr><td><code>page</code></td><td>-</td><td>every section</td><td>page</td><td>-</td></tr><tr><td><code>plain_first_page</code></td><td>-</td><td>different first page</td><td>first page</td><td>-</td></tr><tr><td><code>figure</code> devices</td><td>png, svg</td><td>png</td><td>png, pdf / png, svg</td><td>png, svg</td></tr><tr><td><code>placeholder_color</code></td><td>CSS colour</td><td>-</td><td>text colour</td><td>-</td></tr><tr><td><code>lock</code></td><td>-</td><td>tables, figures, header, footer</td><td>-</td><td>-</td></tr><tr><td><code>pandoc_args</code></td><td>-</td><td>added</td><td>added</td><td>-</td></tr></table></div>
 
 <div class="section">
 <h3 id="variants-of-a-spec">Variants of a spec<a class="anchor" aria-label="anchor" href="#variants-of-a-spec"></a></h3>
@@ -231,6 +237,10 @@ matter places a <code><a href="pub_pagebreak.html">pub_toc()</a></code> itself.<
 <li><p><code>number_sections</code>: <code>FALSE</code> leaves every heading unnumbered (in Word the "Heading n
 Unnumbered" styles).</p></li>
 <li><p><code>labels</code>: the words before the caption numbers, <code>list(table, figure)</code>.</p></li>
+<li><p><code>plain_first_page</code>: <code>TRUE</code> leaves out the header and footer on the first page,
+e.g. on a title page; the pages keep their numbers. Word gets a different first
+page, whose header and footer stay empty unless the reference document has its
+own first-page header and footer.</p></li>
 <li><p><code>page</code>: a <code>pub_page()</code>.</p><ul><li><p>By default, DOCX keeps the page of the reference document and PDF is A4 portrait
 with margins of 2.5 cm (2 cm at the bottom).</p></li>
 <li><p>An explicit page applies to every section of a DOCX file.</p></li>
@@ -291,7 +301,9 @@ before the document's header and footer lines.</p></li>
 that</p><ul><li><p>writes <code>$header-includes$</code> (page orientation and caption labels);</p></li>
 <li><p>shows the title block only if <code>$title-block$</code> is set;</p></li>
 <li><p>takes the header and footer lines from <code>$header-left$</code> to <code>$footer-right$</code> (an
-empty part also sets <code>$footer-right-empty$</code> etc.).</p></li>
+empty part also sets <code>$footer-right-empty$</code> etc.) and shows the current section
+for the text <code>{section}</code> in them;</p></li>
+<li><p>leaves them out on the first page if <code>$plain-first-page$</code> is set.</p></li>
 </ul></li>
 </ul></div>
 
@@ -321,6 +333,7 @@ empty part also sets <code>$footer-right-empty$</code> etc.).</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   toc               depth 3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   number_sections   yes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   page              Letter portrait, margins top 2.5, bottom 2, left 3, right 2.5 cm</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   plain_first_page  no</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   figure            default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   labels            Tab., Fig.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   placeholder_color default</span>
@@ -334,6 +347,7 @@ empty part also sets <code>$footer-right-empty$</code> etc.).</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   toc               no</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   number_sections   yes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   page              reference document</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   plain_first_page  no</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   figure            default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   labels            Table, Figure</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   lock              marked items</span>
@@ -351,6 +365,7 @@ empty part also sets <code>$footer-right-empty$</code> etc.).</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   toc               depth 3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   number_sections   yes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   page              A4 landscape, margins top 2.5, bottom 2, left 2.5, right 2.5 cm</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   plain_first_page  no</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   figure            device = pdf</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   labels            Table, Figure</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   placeholder_color default</span>
@@ -393,6 +408,7 @@ empty part also sets <code>$footer-right-empty$</code> etc.).</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   toc               depth 3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   number_sections   yes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   page              reference document</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   plain_first_page  no</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   figure            default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   labels            Tab., Fig.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   lock              marked items</span>

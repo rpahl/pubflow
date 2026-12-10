@@ -9,7 +9,7 @@ write the header and footer lines and lock them."><meta property="og:image" cont
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9067</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9068</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -103,6 +103,12 @@ It is then not added again (see Examples).</p>
 bookmark of the same name in the file: <code>header_left</code>, <code>header_center</code>,
 <code>header_right</code>, <code>footer_left</code>, <code>footer_center</code> or <code>footer_right</code>.</p><ul><li><p><code>{trace}</code> becomes the trace stamp (see <code><a href="pub_trace_stamp.html">pub_trace_stamp()</a></code>) and line breaks become
 spaces.</p></li>
+<li><p><code>{section}</code> becomes fields that Word fills in on each page with the number and the
+title of the first paragraph of the style "Heading 1" on the page, else of the last
+one before it, else of the first one after it (Word's <code>STYLEREF</code>). It stays empty
+in a file without such a paragraph (no numbered top-level section, or a spec that
+numbers none), where Word would show an error text. The number comes from the
+list numbering of "Heading 1", as in pubflow's reference document.</p></li>
 <li><p>The text takes the format of the first run in the bookmark that has one.</p></li>
 <li><p>It goes into every header and footer of the file that has the bookmark. Settings of
 the reference document (e.g. different first or even pages) are kept.</p></li>
@@ -161,6 +167,7 @@ properties of a content control.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   toc               depth 3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   number_sections   yes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   page              reference document</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   plain_first_page  no</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   figure            default</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   labels            Table, Figure</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   lock              marked items</span>

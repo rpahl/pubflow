@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9067</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9068</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -149,8 +149,9 @@ With TinyTeX:</p>
 </h2>
 <p>The document of the previous vignettes: a table and a figure of a
 linear model of the ozone concentration. Its header and footer lines
-have the token <a href="https://zachariahmclean.github.io/trace/" class="external-link">trace</a>, which becomes the trace stamp of
-the report.</p>
+have the tokens <a href="https://zachariahmclean.github.io/trace/" class="external-link">trace</a>, which becomes the trace stamp of
+the report, and <code>{section}</code>, which shows the current
+section.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://rpahl.github.io/pipeflow/" class="external-link">pipeflow</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://rpahl.github.io/pubflow/">pubflow</a></span><span class="op">)</span></span>
@@ -180,7 +181,7 @@ the report.</p>
 <span>    <span class="op">)</span>,</span>
 <span>    title <span class="op">=</span> <span class="st">"Ozone in New York"</span>,</span>
 <span>    meta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>        header <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>left <span class="op">=</span> <span class="st">"Ozone study"</span>, right <span class="op">=</span> <span class="st">"Draft"</span><span class="op">)</span>,</span>
+<span>        header <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>left <span class="op">=</span> <span class="st">"Ozone study"</span>, right <span class="op">=</span> <span class="st">"{section}"</span><span class="op">)</span>,</span>
 <span>        footer <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>left <span class="op">=</span> <span class="st">"{trace}"</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -200,7 +201,7 @@ the metadata of the document:</p>
 <span>    meta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>author <span class="op">=</span> <span class="st">"Jane Doe"</span>, app <span class="op">=</span> <span class="st">"ozone-app"</span>, version <span class="op">=</span> <span class="st">"1.2.0"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span>
-<span><span class="co"># [1] "20261203T143015Z_ozone_in_new_york.docx"</span></span></code></pre></div>
+<span><span class="co"># [1] "20261210T131528Z_ozone_in_new_york.docx"</span></span></code></pre></div>
 <ul>
 <li>The entries of <code>meta</code> win over those of the document, and
 <code>NULL</code> removes one.</li>
@@ -269,6 +270,7 @@ spec shows what it uses:</p>
 <span><span class="co">#   toc               depth 3</span></span>
 <span><span class="co">#   number_sections   yes</span></span>
 <span><span class="co">#   page              reference document</span></span>
+<span><span class="co">#   plain_first_page  no</span></span>
 <span><span class="co">#   figure            default</span></span>
 <span><span class="co">#   labels            Table, Figure</span></span>
 <span><span class="co">#   lock              marked items</span></span>
@@ -382,6 +384,7 @@ with a page break to start the contents on a new page:</p>
 <span><span class="co">#   toc               depth 2</span></span>
 <span><span class="co">#   number_sections   yes</span></span>
 <span><span class="co">#   page              Letter portrait, margins top 2.5, bottom 2, left 3, right 2.5 cm</span></span>
+<span><span class="co">#   plain_first_page  no</span></span>
 <span><span class="co">#   figure            default</span></span>
 <span><span class="co">#   labels            Tab., Fig.</span></span>
 <span><span class="co">#   placeholder_color default</span></span>
@@ -524,9 +527,9 @@ shows them:</p>
 <span>    <span class="fu">xml2</span><span class="fu">::</span><span class="fu"><a href="http://xml2.r-lib.org/reference/xml_text.html" class="external-link">xml_text</a></span><span class="op">(</span><span class="fu">xml2</span><span class="fu">::</span><span class="fu"><a href="http://xml2.r-lib.org/reference/xml_find_all.html" class="external-link">xml_find_all</a></span><span class="op">(</span><span class="va">xml</span>, <span class="st">"//w:t"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="fu">docx_text</span><span class="op">(</span><span class="va">file</span>, <span class="st">"header1.xml"</span><span class="op">)</span></span>
-<span><span class="co"># [1] "Ozone study" ""            "Draft"</span></span>
+<span><span class="co"># [1] "Ozone study" ""            ""            " "           ""</span></span>
 <span><span class="fu">docx_text</span><span class="op">(</span><span class="va">file</span>, <span class="st">"footer1.xml"</span><span class="op">)</span></span>
-<span><span class="co"># [1] "Jane Doe at 03-Dec-2026 14:30:15 UTC (ozone-app v1.2.0)"</span></span>
+<span><span class="co"># [1] "Jane Doe at 10-Dec-2026 13:15:28 UTC (ozone-app v1.2.0)"</span></span>
 <span><span class="co"># [2] ""                                                       </span></span>
 <span><span class="co"># [3] "Page "                                                  </span></span>
 <span><span class="co"># [4] "1"                                                      </span></span>

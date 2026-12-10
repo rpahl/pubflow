@@ -153,7 +153,7 @@ depend on `fit`:
 `# 7:              [NULL]`\
 `# 8:        <pub_doc[3]>`\
 `# --------------------------`\
-`# <continued> last run: 2026-12-03 14:29:47 (0.075 s)`\
+`# <continued> last run: 2026-12-10 13:15:14 (0.072 s)`\
 `# steps: 4 done, 1 failed, 3 new`
 
 The run warns (class `pipeflow_run_failed`), but the document is there.
@@ -261,7 +261,7 @@ Set the param back and the next run repairs the steps that failed:
 `# 7: The model explains **49%** of the varian...`\
 `# 8:                                <pub_doc[3]>`\
 `# --------------------------`\
-`# <ready> last run: 2026-12-03 14:29:48 (0.060 s)`\
+`# <ready> last run: 2026-12-10 13:15:14 (0.041 s)`\
 `# steps: 8 done`
 
 ### Select the steps of a report by tags
@@ -329,7 +329,7 @@ view computes just what its report needs:
 `#  9:                                <pub_doc[3]>           `\
 `# 10:                                      [NULL]           `\
 `# ---------------------------`\
-`# <ready> last run: 2026-12-03 14:29:48 (0.039 s)`\
+`# <ready> last run: 2026-12-10 13:15:15 (0.019 s)`\
 `# steps: 6 done, 4 new`\
 [`show`](https://rdrr.io/r/methods/show.html)`(``tagged``[[``"short"``, ``"out"``]``]``)`
 
@@ -596,7 +596,7 @@ by its key, around the section the step returned:
 `# 6: section data,table,plot months,table,plot  done           <list[5]>   auto`\
 `# 7:     doc        sections           section  done        <pub_doc[3]> reduce`\
 `# -----------------------------`\
-`# <ready> last run: 2026-12-03 14:29:49 (0.124 s)`\
+`# <ready> last run: 2026-12-10 13:15:15 (0.072 s)`\
 `# steps: 7 done`
 
 ## Ozone by month
@@ -785,7 +785,7 @@ in a parallel worker, which does the same and returns the pipeline:
 `# 3:   table        res    mean  done    <huxtable[3x2]>`\
 `# 4: content      table   table  done          <list[1]>`\
 `# ------------------------`\
-`# <ready> last run: 2026-12-03 14:29:50 (0.014 s)`\
+`# <ready> last run: 2026-12-10 13:15:16 (0.009 s)`\
 `# steps: 4 done`
 
 #### Read the parts with `pub_out()`
@@ -907,7 +907,7 @@ gets the new part:
 `# 1: parts  parts          done    <list[3]>`\
 `# 2:   doc  parts   parts  done <pub_doc[3]>`\
 `# ---------------------------`\
-`# <ready> last run: 2026-12-03 14:29:50 (0.004 s)`\
+`# <ready> last run: 2026-12-10 13:15:16 (0.002 s)`\
 `# steps: 2 done`
 
 Three things to know when a worker runs the group’s pipeline:
@@ -1065,4 +1065,4 @@ pubflow doesn’t check this at run time; the remedy is a habit:
 `figures`` ``<-`` ``sizes``[[``"out"``]``]``[`[`c`](https://rdrr.io/r/base/c.html)`(``"inline"``, ``"top_level"``)``]`\
 [`round`](https://rdrr.io/r/base/Round.html)`(`[`vapply`](https://rdrr.io/r/base/lapply.html)`(``figures``, \``(``f``)`` `[`length`](https://rdrr.io/r/base/length.html)`(`[`serialize`](https://rdrr.io/r/base/serialize.html)`(``f``, ``NULL``)``)`` ``/`` ``1e6``, `[`numeric`](https://rdrr.io/r/base/numeric.html)`(``1L``)``)``, ``2``)`` ``# MB`\
 `#    inline top_level `\
-`#     16.78      0.78`
+`#     16.73      0.73`

@@ -53,8 +53,9 @@ with Quarto.
 
 The document of the previous vignettes: a table and a figure of a linear
 model of the ozone concentration. Its header and footer lines have the
-token [trace](https://zachariahmclean.github.io/trace/), which becomes
-the trace stamp of the report.
+tokens [trace](https://zachariahmclean.github.io/trace/), which becomes
+the trace stamp of the report, and `{section}`, which shows the current
+section.
 
 \
 [`library`](https://rdrr.io/r/base/library.html)`(`[`pipeflow`](https://rpahl.github.io/pipeflow/)`)`\
@@ -85,7 +86,7 @@ the trace stamp of the report.
 `    ``)``,`\
 `    title ``=`` ``"Ozone in New York"``,`\
 `    meta ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
-`        header ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``left ``=`` ``"Ozone study"``, right ``=`` ``"Draft"``)``,`\
+`        header ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``left ``=`` ``"Ozone study"``, right ``=`` ``"{section}"``)``,`\
 `        footer ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``left ``=`` ``"{trace}"``)`\
 `    ``)`\
 `)`
@@ -106,7 +107,7 @@ instead, where they are merged over the metadata of the document:
 `    meta ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``author ``=`` ``"Jane Doe"``, app ``=`` ``"ozone-app"``, version ``=`` ``"1.2.0"``)`\
 `)`\
 [`basename`](https://rdrr.io/r/base/basename.html)`(``file``)`\
-`# [1] "20261203T143015Z_ozone_in_new_york.docx"`
+`# [1] "20261210T131528Z_ozone_in_new_york.docx"`
 
 - The entries of `meta` win over those of the document, and `NULL`
   removes one.
@@ -177,6 +178,7 @@ defaults. Printing a spec shows what it uses:
 `#   toc               depth 3`\
 `#   number_sections   yes`\
 `#   page              reference document`\
+`#   plain_first_page  no`\
 `#   figure            default`\
 `#   labels            Table, Figure`\
 `#   lock              marked items`\
@@ -242,6 +244,7 @@ with a page break to start the contents on a new page:
 `#   toc               depth 2`\
 `#   number_sections   yes`\
 `#   page              Letter portrait, margins top 2.5, bottom 2, left 3, right 2.5 cm`\
+`#   plain_first_page  no`\
 `#   figure            default`\
 `#   labels            Tab., Fig.`\
 `#   placeholder_color default`\
@@ -403,9 +406,9 @@ document. A look into the file shows them:
 `    ``xml2``::`[`xml_text`](http://xml2.r-lib.org/reference/xml_text.md)`(``xml2``::`[`xml_find_all`](http://xml2.r-lib.org/reference/xml_find_all.md)`(``xml``, ``"//w:t"``)``)`\
 `}`\
 `docx_text``(``file``, ``"header1.xml"``)`\
-`# [1] "Ozone study" ""            "Draft"`\
+`# [1] "Ozone study" ""            ""            " "           ""`\
 `docx_text``(``file``, ``"footer1.xml"``)`\
-`# [1] "Jane Doe at 03-Dec-2026 14:30:15 UTC (ozone-app v1.2.0)"`\
+`# [1] "Jane Doe at 10-Dec-2026 13:15:28 UTC (ozone-app v1.2.0)"`\
 `# [2] ""                                                       `\
 `# [3] "Page "                                                  `\
 `# [4] "1"                                                      `\

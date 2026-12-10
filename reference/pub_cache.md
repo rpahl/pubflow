@@ -55,5 +55,5 @@ files) are removed.
 ``` r
 cache <- pub_cache()
 cache
-#> <pubflow render cache> 0 of at most 500 entries, files in '/tmp/RtmplMonwi/pubflow-cache-20e6654d7205'
+#> <pubflow render cache> 0 of at most 500 entries, files in '/tmp/RtmpLt5rFP/pubflow-cache-204e40f28112'
 ```

@@ -56,6 +56,14 @@ bookmark of the same name in the file: `header_left`, `header_center`,
   [`pub_trace_stamp()`](https://rpahl.github.io/pubflow/reference/pub_trace_stamp.md))
   and line breaks become spaces.
 
+- `{section}` becomes fields that Word fills in on each page with the
+  number and the title of the first paragraph of the style "Heading 1"
+  on the page, else of the last one before it, else of the first one
+  after it (Word's `STYLEREF`). It stays empty in a file without such a
+  paragraph (no numbered top-level section, or a spec that numbers
+  none), where Word would show an error text. The number comes from the
+  list numbering of "Heading 1", as in pubflow's reference document.
+
 - The text takes the format of the first run in the bookmark that has
   one.
 
@@ -122,6 +130,7 @@ spec
 #>   toc               depth 3
 #>   number_sections   yes
 #>   page              reference document
+#>   plain_first_page  no
 #>   figure            default
 #>   labels            Table, Figure
 #>   lock              marked items

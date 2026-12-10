@@ -18,6 +18,7 @@ pub_report_spec(
   number_sections = TRUE,
   labels = list(table = "Table", figure = "Figure"),
   page = NULL,
+  plain_first_page = NULL,
   figure = NULL,
   placeholder_color = NULL,
   lock = NULL,
@@ -79,6 +80,11 @@ pub_page(
 - page:
 
   A `pub_page()` or `NULL`.
+
+- plain_first_page:
+
+  `TRUE`: no header and footer on the first page (see Details), `FALSE`
+  (DOCX and PDF) or `NULL`: header and footer on every page.
 
 - figure:
 
@@ -153,6 +159,7 @@ colour.
 | `number_sections` | numbers | heading styles | numbers | numbers |
 | `labels` | captions | captions | captions | captions |
 | `page` | \- | every section | page | \- |
+| `plain_first_page` | \- | different first page | first page | \- |
 | `figure` devices | png, svg | png | png, pdf / png, svg | png, svg |
 | `placeholder_color` | CSS colour | \- | text colour | \- |
 | `lock` | \- | tables, figures, header, footer | \- | \- |
@@ -209,6 +216,11 @@ checked only when the spec is used.
   the "Heading n Unnumbered" styles).
 
 - `labels`: the words before the caption numbers, `list(table, figure)`.
+
+- `plain_first_page`: `TRUE` leaves out the header and footer on the
+  first page, e.g. on a title page; the pages keep their numbers. Word
+  gets a different first page, whose header and footer stay empty unless
+  the reference document has its own first-page header and footer.
 
 - `page`: a `pub_page()`.
 
@@ -311,7 +323,10 @@ Start from pubflow's template and keep what pubflow writes into it:
 
   - takes the header and footer lines from `$header-left$` to
     `$footer-right$` (an empty part also sets `$footer-right-empty$`
-    etc.).
+    etc.) and shows the current section for the text `{section}` in
+    them;
+
+  - leaves them out on the first page if `$plain-first-page$` is set.
 
 ## See also
 
@@ -340,6 +355,7 @@ spec
 #>   toc               depth 3
 #>   number_sections   yes
 #>   page              Letter portrait, margins top 2.5, bottom 2, left 3, right 2.5 cm
+#>   plain_first_page  no
 #>   figure            default
 #>   labels            Tab., Fig.
 #>   placeholder_color default
@@ -353,6 +369,7 @@ pub_report_spec("docx", toc = FALSE, problems = "show")
 #>   toc               no
 #>   number_sections   yes
 #>   page              reference document
+#>   plain_first_page  no
 #>   figure            default
 #>   labels            Table, Figure
 #>   lock              marked items
@@ -370,6 +387,7 @@ pub_report_spec("pdf", page = pub_page("a4", "landscape"),
 #>   toc               depth 3
 #>   number_sections   yes
 #>   page              A4 landscape, margins top 2.5, bottom 2, left 2.5, right 2.5 cm
+#>   plain_first_page  no
 #>   figure            device = pdf
 #>   labels            Table, Figure
 #>   placeholder_color default
@@ -412,6 +430,7 @@ my_report_spec("docx")
 #>   toc               depth 3
 #>   number_sections   yes
 #>   page              reference document
+#>   plain_first_page  no
 #>   figure            default
 #>   labels            Tab., Fig.
 #>   lock              marked items
