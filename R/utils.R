@@ -151,14 +151,5 @@
 #'   kept), one more than there are tokens.
 #' @noRd
 .split_section_token <- function(x) {
-    token <- "{section}"
-    parts <- character()
-    repeat {
-        at <- regexpr(token, x, fixed = TRUE)
-        if (at < 0L) {
-            return(c(parts, x))
-        }
-        parts <- c(parts, substr(x, 1L, at - 1L))
-        x <- substr(x, at + nchar(token), nchar(x))
-    }
+    regmatches(x, gregexpr("{section}", x, fixed = TRUE), invert = TRUE)[[1L]]
 }

@@ -208,11 +208,12 @@
         "% current section of the header and footer lines ({section})",
         "\\makeatletter",
         "\\newmarks\\pubflow@sectionmarks",
-        "\\let\\pubflow@sectionmark\\sectionmark",
+        # at the start of the document, as \\pagestyle{fancy} redefines \\sectionmark
+        "\\AtBeginDocument{\\let\\pubflow@sectionmark\\sectionmark",
         paste0(
             "\\renewcommand{\\sectionmark}[1]{\\pubflow@sectionmark{#1}",
             "\\ifnum\\c@secnumdepth>\\z@",
-            "\\marks\\pubflow@sectionmarks{\\thesection\\quad\\unexpanded{#1}}\\fi}"
+            "\\marks\\pubflow@sectionmarks{\\thesection\\quad\\unexpanded{#1}}\\fi}}"
         ),
         "\\newcommand{\\pubflowsection}{\\firstmarks\\pubflow@sectionmarks}",
         "\\makeatother"

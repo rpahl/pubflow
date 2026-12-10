@@ -79,9 +79,10 @@ $endif$
 #let pubflow-section() = context {
   let page = here().page()
   let numbered = query(heading.where(level: 1)).filter(it => it.numbering != none)
-  let on-page = numbered.filter(it => it.location().page() == page)
-  let before = numbered.filter(it => it.location().page() < page)
-  let current = if on-page.len() > 0 { on-page.first() } else { before.at(-1, default: none) }
+  let current = numbered.find(it => it.location().page() == page)
+  if current == none {
+    current = numbered.filter(it => it.location().page() < page).at(-1, default: none)
+  }
   if current != none {
     numbering(current.numbering, ..counter(heading).at(current.location()))
     h(1em)
@@ -94,22 +95,18 @@ $endif$
 #let pubflow-line(parts) = {
   set text(size: 0.85em)
   show "{section}": _ => pubflow-section()
-  let (left-part, center-part, right-part) = parts.map(part => if part == none { [] } else { part })
-  if parts.at(1) == none {
-    grid(
-      columns: (1fr, auto),
-      column-gutter: 1em,
-      align: (left, right),
-      left-part, right-part,
-    )
+  let (left-part, center-part, right-part) = parts
+  let cells = if center-part == none {
+    (left-part, right-part)
   } else {
-    grid(
-      columns: (1fr, auto, 1fr),
-      column-gutter: 1em,
-      align: (left, center, right),
-      left-part, center-part, right-part,
-    )
+    (left-part, center-part, right-part)
   }
+  grid(
+    columns: if cells.len() == 2 { (1fr, auto) } else { (1fr, auto, 1fr) },
+    column-gutter: 1em,
+    align: if cells.len() == 2 { (left, right) } else { (left, center, right) },
+    ..cells.map(part => if part == none { [] } else { part }),
+  )
 }
 
 #let conf(
@@ -149,13 +146,17 @@ $endif$
   set document(
       author: authors.map(author => content-to-string(author.name)).join(", ", last: " & "),
   ) if authors != none and authors != ()
+  // A header or footer line, none on a plain first page
+  let page-line(parts) = context {
+    if not (plain-first-page and here().page() == 1) { pubflow-line(parts) }
+  }
   set page(
     paper: paper,
     margin: margin,
     numbering: pagenumbering,
     columns: cols,
-    header: context if plain-first-page and here().page() == 1 { none } else { pubflow-line(header) },
-    footer: context if plain-first-page and here().page() == 1 { none } else { pubflow-line(footer) },
+    header: page-line(header),
+    footer: page-line(footer),
   )
 
   set par(

@@ -236,24 +236,8 @@
 #' @return `sectPr`, invisibly.
 #' @noRd
 .docx_set_title_page <- function(sectPr, ns) {
-    if (!inherits(xml2::xml_find_first(sectPr, "w:titlePg", ns), "xml_missing")) {
-        return(invisible(sectPr))
-    }
-    # schema order: w:titlePg comes before these children
-    after <- c(
-        "textDirection",
-        "bidi",
-        "rtlGutter",
-        "docGrid",
-        "printerSettings",
-        "sectPrChange"
-    )
-    children <- xml2::xml_children(sectPr)
-    first <- which(xml2::xml_name(children) %in% after)
-    if (length(first) > 0L) {
-        xml2::xml_add_sibling(children[[first[[1L]]]], "w:titlePg", .where = "before")
-    } else {
-        xml2::xml_add_child(sectPr, "w:titlePg")
+    if (inherits(xml2::xml_find_first(sectPr, "w:titlePg", ns), "xml_missing")) {
+        .docx_add_sectPr_child(sectPr, "titlePg")
     }
     invisible(sectPr)
 }
@@ -317,24 +301,7 @@
     }
     dims <- sort(dims, decreasing = landscape)
     if (inherits(pgSz, "xml_missing")) {
-        # schema order: w:pgSz follows the header and footer references, w:footnotePr,
-        # w:endnotePr and w:type, and comes before all other children
-        before <- c(
-            "headerReference",
-            "footerReference",
-            "footnotePr",
-            "endnotePr",
-            "type"
-        )
-        children <- xml2::xml_children(sectPr)
-        last <- max(which(xml2::xml_name(children) %in% before), 0L)
-        pgSz <- if (last > 0L) {
-            xml2::xml_add_sibling(children[[last]], "w:pgSz", .where = "after")
-        } else if (length(children) > 0L) {
-            xml2::xml_add_sibling(children[[1L]], "w:pgSz", .where = "before")
-        } else {
-            xml2::xml_add_child(sectPr, "w:pgSz")
-        }
+        pgSz <- .docx_add_sectPr_child(sectPr, "pgSz")
     }
     xml2::xml_set_attr(pgSz, "w:w", format(dims[[1L]], scientific = FALSE))
     xml2::xml_set_attr(pgSz, "w:h", format(dims[[2L]], scientific = FALSE))
@@ -342,6 +309,57 @@
     xml2::xml_set_attr(pgSz, "w:orient", if (landscape) "landscape", ns = ns)
     invisible(sectPr)
 }
+
+
+#' Add a child to a section's properties at its place in the schema order (after the
+#' children that come before it)
+#' @param sectPr a `w:sectPr` node, changed in place.
+#' @param name name of the child without prefix, one of `.sectPr_order`.
+#' @return the new child.
+#' @noRd
+.docx_add_sectPr_child <- function(sectPr, name) {
+    children <- xml2::xml_children(sectPr)
+    rank <- match(xml2::xml_name(children), .sectPr_order)
+    before <- which(rank < match(name, .sectPr_order))
+    if (length(before) > 0L) {
+        xml2::xml_add_sibling(
+            children[[max(before)]],
+            paste0("w:", name),
+            .where = "after"
+        )
+    } else if (length(children) > 0L) {
+        xml2::xml_add_sibling(children[[1L]], paste0("w:", name), .where = "before")
+    } else {
+        xml2::xml_add_child(sectPr, paste0("w:", name))
+    }
+}
+
+#' Children of `w:sectPr` in schema order (CT_SectPr)
+#' @noRd
+.sectPr_order <- c(
+    "headerReference",
+    "footerReference",
+    "footnotePr",
+    "endnotePr",
+    "type",
+    "pgSz",
+    "pgMar",
+    "paperSrc",
+    "pgBorders",
+    "lnNumType",
+    "pgNumType",
+    "cols",
+    "formProt",
+    "vAlign",
+    "noEndnote",
+    "titlePg",
+    "textDirection",
+    "bidi",
+    "rtlGutter",
+    "docGrid",
+    "printerSettings",
+    "sectPrChange"
+)
 
 
 # ---------------

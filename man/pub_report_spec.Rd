@@ -16,7 +16,7 @@ pub_report_spec(
   number_sections = TRUE,
   labels = list(table = "Table", figure = "Figure"),
   page = NULL,
-  plain_first_page = FALSE,
+  plain_first_page = NULL,
   figure = NULL,
   placeholder_color = NULL,
   lock = NULL,
@@ -58,7 +58,8 @@ or author).}
 
 \item{page}{A \code{\link[=pub_page]{pub_page()}} or \code{NULL}.}
 
-\item{plain_first_page}{\code{TRUE}: no header and footer on the first page (see Details).}
+\item{plain_first_page}{\code{TRUE}: no header and footer on the first page (see Details),
+\code{FALSE} or \code{NULL}: the format's default, header and footer on every page.}
 
 \item{figure}{Device settings of figures (see Details) or \code{NULL}.}
 

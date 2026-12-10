@@ -263,26 +263,20 @@ describe("pub_pp_docx_header_footer()", {
         expect_identical(docx_bad_parts(path), character())
     })
 
-    it("leaves {section} empty without a numbered top-level section", {
-        lines <- list(footer = c(left = "Part {section}", right = ""))
-        docs <- list(
-            pub_doc("x", meta = lines),
-            pub_doc(pub_section("S", "x", numbered = FALSE), meta = lines)
-        )
-        for (doc in docs) {
-            path <- local_docx_copy()
-            apply_pp(pub_pp_docx_header_footer(), doc, path)
-            expect_identical(fields(path), character())
-            expect_identical(bookmark(path, "footer_left"), "Part ")
-        }
+    it("leaves {section} empty in a file without a \"Heading 1\" paragraph", {
         path <- local_docx_copy()
-        numbered <- pub_doc(pub_section("S", "x"), meta = lines)
-        pub_pp_docx_header_footer()(
+        docx_edit_part(
             path,
-            numbered,
-            pub_report_spec("docx", number_sections = FALSE)
+            "word/document.xml",
+            "w:val=\"Heading1\"",
+            "w:val=\"Heading1Unnumbered\""
         )
+        doc <- pub_doc(meta = list(footer = c(left = "Part {section}", right = "")))
+
+        apply_pp(pub_pp_docx_header_footer(), doc, path)
+
         expect_identical(fields(path), character())
+        expect_identical(bookmark(path, "footer_left"), "Part ")
     })
 
     it("replaces the page number with a right footer line", {
@@ -771,6 +765,24 @@ describe("pub_render(format = \"docx\") with the post-processors", {
             footer,
             paste0("^A. User at 08-Oct-2026 12:00:00 UTC ", "\\(demo v1.0\\)Page")
         )
+    })
+
+    it("writes {section} only if the file has a numbered top-level section", {
+        lines <- list(header = c(left = "{section}"))
+        styleref <- "//w:instrText[contains(., 'STYLEREF')]"
+        numbered <- pub_doc(pub_section("S", "x"), meta = lines)
+        unnumbered <- pub_doc(pub_section("S", "x", numbered = FALSE), meta = lines)
+
+        expect_identical(
+            count(docx_xml(render(numbered), "word/header1.xml"), styleref),
+            2L
+        )
+        for (path in list(
+            render(unnumbered),
+            render(numbered, number_sections = FALSE)
+        )) {
+            expect_identical(count(docx_xml(path, "word/header1.xml"), styleref), 0L)
+        }
     })
 
     it("writes a file that pandoc reads, with no extra declarations", {

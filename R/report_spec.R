@@ -159,7 +159,8 @@
 #' @param number_sections `TRUE`: number the sections.
 #' @param labels Named list of the caption words `table` and `figure`.
 #' @param page A [pub_page()] or `NULL`.
-#' @param plain_first_page `TRUE`: no header and footer on the first page (see Details).
+#' @param plain_first_page `TRUE`: no header and footer on the first page (see Details),
+#'   `FALSE` or `NULL`: the format's default, header and footer on every page.
 #' @param figure Device settings of figures (see Details) or `NULL`.
 #' @param placeholder_color Colour of placeholders (`"#rrggbb"`) or `NULL`.
 #' @param lock `TRUE`, `FALSE` or `NULL` (see Details).
@@ -238,7 +239,7 @@ pub_report_spec <- function(
     labels = list(table = "Table", figure = "Figure"),
     # Look
     page = NULL,
-    plain_first_page = FALSE,
+    plain_first_page = NULL,
     figure = NULL,
     placeholder_color = NULL,
     # Checks and protection
@@ -286,7 +287,7 @@ pub_report_spec <- function(
         toc_depth = fields[["toc_depth"]] %||% 3L,
         number_sections = fields[["number_sections"]] %||% TRUE,
         page = fields[["page"]],
-        plain_first_page = fields[["plain_first_page"]] %||% FALSE,
+        plain_first_page = fields[["plain_first_page"]],
         figure = if (!identical(fields[["figure"]], list())) fields[["figure"]],
         labels = .check_spec_labels(fields[["labels"]] %||% list(), call),
         placeholder_color = fields[["placeholder_color"]],
@@ -413,7 +414,7 @@ print.pub_page <- function(x, ...) {
             }
         },
         plain_first_page = if (x$format %in% c("docx", "pdf")) {
-            if (x$plain_first_page) "yes" else "no"
+            if (isTRUE(x$plain_first_page)) "yes" else "no"
         },
         figure = if (is.null(x$figure)) {
             "default"
@@ -515,7 +516,7 @@ print.pub_page <- function(x, ...) {
     if (!is.null(spec$front_matter) && !is.function(spec$front_matter)) {
         abort("`front_matter` must be a function or `NULL`.")
     }
-    for (arg in c("toc", "number_sections", "plain_first_page")) {
+    for (arg in c("toc", "number_sections")) {
         if (!rlang::is_bool(spec[[arg]])) {
             abort(sprintf("`%s` must be `TRUE` or `FALSE`.", arg))
         }
@@ -537,8 +538,10 @@ print.pub_page <- function(x, ...) {
     ) {
         abort("`placeholder_color` must be a colour such as \"#0083c0\".")
     }
-    if (!is.null(spec$lock) && !rlang::is_bool(spec$lock)) {
-        abort("`lock` must be `TRUE`, `FALSE` or `NULL`.")
+    for (arg in c("lock", "plain_first_page")) {
+        if (!is.null(spec[[arg]]) && !rlang::is_bool(spec[[arg]])) {
+            abort(sprintf("`%s` must be `TRUE`, `FALSE` or `NULL`.", arg))
+        }
     }
     pp <- spec$post_process
     if (!is.list(pp) || !all(vapply(pp, is.function, logical(1)))) {
@@ -617,9 +620,7 @@ print.pub_page <- function(x, ...) {
         plain_first_page = c("docx", "pdf")
     )
     for (field in names(used)) {
-        # plain_first_page = FALSE is the default of every format
-        set <- length(spec[[field]]) > 0L &&
-            !(field == "plain_first_page" && isFALSE(spec[[field]]))
+        set <- length(spec[[field]]) > 0L
         if (set && !spec$format %in% used[[field]]) {
             rlang::abort(
                 sprintf(
@@ -741,9 +742,7 @@ print.pub_page <- function(x, ...) {
         labels = spec$labels,
         placeholder_color = .settings_color(spec$placeholder_color, target),
         page = .settings_page(spec$page, target),
-        plain_first_page = target %in%
-            c("docx", "latex", "typst") &&
-            spec$plain_first_page,
+        plain_first_page = isTRUE(spec$plain_first_page),
         figure = .settings_figure(spec$figure, target, spec$format, call),
         front_matter = spec$front_matter,
         toc = spec$toc,

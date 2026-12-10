@@ -51,8 +51,8 @@ spaces.
 \item \code{{section}} becomes fields that Word fills in on each page with the number and the
 title of the first paragraph of the style "Heading 1" on the page, else of the last
 one before it, else of the first one after it (Word's \code{STYLEREF}). It stays empty
-if the document has no numbered top-level section or the spec numbers none, as
-Word would show an error text there.
+in a file without such a paragraph (no numbered top-level section, or a spec that
+numbers none), where Word would show an error text.
 \item The text takes the format of the first run in the bookmark that has one.
 \item It goes into every header and footer of the file that has the bookmark. Settings of
 the reference document (e.g. different first or even pages) are kept.
