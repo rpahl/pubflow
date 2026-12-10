@@ -10,8 +10,7 @@
 //   `footer-right-empty`, as pandoc treats an empty string as unset);
 //   `{section}` in them shows the current level-1 heading from the first
 //   numbered one on (the first on the page, else the last before); none on
-//   the first page with
-//   the variable `plain-first-page`;
+//   the first page with the variable `plain-first-page`;
 // - a header or footer line without a centre part gives the left part the
 //   width that the right part leaves (a long left part wraps only then);
 // - captions above tables, below images; a caption above stays on the page

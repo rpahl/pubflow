@@ -120,9 +120,12 @@ describe("pub_render(format = \"pdf\")", {
     it("shows the current section for {section} via both engines", {
         filler <- paste(rep("Words that fill the page.", 450L), collapse = " ")
         sectioned <- pub_doc(
-            pub_section("Alpha", filler),
+            pub_section("Summary", "Summed up.", numbered = FALSE),
+            pub_section("Alpha", filler, page_break = TRUE),
             pub_section("Beta", "Short.", page_break = TRUE),
             pub_section("Annex", filler, numbered = FALSE, page_break = TRUE),
+            pub_pagebreak(),
+            pub_toc(what = "tables"),
             meta = list(header = c(left = "Report", right = "{section}")),
             front_matter = list("Cover.", pub_pagebreak())
         )
@@ -134,12 +137,22 @@ describe("pub_render(format = \"pdf\")", {
                 character(1)
             )
 
+            summary <- grep("Summed up.", res$text, fixed = TRUE)
             beta <- grep("Short.", res$text, fixed = TRUE)
 
-            # the cover and the TOC (no section yet), the pages of Alpha, Beta, then
-            # the pages of the unnumbered annex: its title without a number
-            expect_identical(unname(first[1:2]), c("Report", "Report"), info = engine)
-            expect_match(first[3:(beta - 1L)], "^Report\\s+1\\s+Alpha$", info = engine)
+            # the cover, the TOC and the unnumbered summary (no numbered section
+            # yet), the pages of Alpha, Beta, then the pages of the unnumbered annex
+            # (its title without a number) and the list of tables, which isn't one
+            expect_identical(
+                unname(first[seq_len(summary)]),
+                rep("Report", summary),
+                info = engine
+            )
+            expect_match(
+                first[(summary + 1L):(beta - 1L)],
+                "^Report\\s+1\\s+Alpha$",
+                info = engine
+            )
             expect_match(first[[beta]], "^Report\\s+2\\s+Beta$", info = engine)
             expect_gte(res$n - beta, 2L)
             expect_match(first[(beta + 1L):res$n], "^Report\\s+Annex$", info = engine)
