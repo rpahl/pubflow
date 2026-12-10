@@ -241,6 +241,50 @@ describe("pub_pp_docx_header_footer()", {
         expect_identical(docx_bad_parts(path), character())
     })
 
+    it("writes {section} as fields of the current section", {
+        path <- local_docx_copy()
+        doc <- pub_doc(
+            pub_section("S", "x"),
+            meta = list(footer = c(left = "Part {section}", right = ""))
+        )
+
+        apply_pp(pub_pp_docx_header_footer(), doc, path)
+
+        expect_identical(
+            fields(path),
+            c("STYLEREF \"Heading 1\" \\n", "STYLEREF \"Heading 1\"")
+        )
+        # the text runs around and between the fields (bookmark() reads the field
+        # instructions too)
+        expect_identical(
+            bookmark(path, "footer_left"),
+            "Part  STYLEREF \"Heading 1\" \\n \u2003 STYLEREF \"Heading 1\" "
+        )
+        expect_identical(docx_bad_parts(path), character())
+    })
+
+    it("leaves {section} empty without a numbered top-level section", {
+        lines <- list(footer = c(left = "Part {section}", right = ""))
+        docs <- list(
+            pub_doc("x", meta = lines),
+            pub_doc(pub_section("S", "x", numbered = FALSE), meta = lines)
+        )
+        for (doc in docs) {
+            path <- local_docx_copy()
+            apply_pp(pub_pp_docx_header_footer(), doc, path)
+            expect_identical(fields(path), character())
+            expect_identical(bookmark(path, "footer_left"), "Part ")
+        }
+        path <- local_docx_copy()
+        numbered <- pub_doc(pub_section("S", "x"), meta = lines)
+        pub_pp_docx_header_footer()(
+            path,
+            numbered,
+            pub_report_spec("docx", number_sections = FALSE)
+        )
+        expect_identical(fields(path), character())
+    })
+
     it("replaces the page number with a right footer line", {
         path <- local_docx_copy()
 

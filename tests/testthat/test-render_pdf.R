@@ -103,6 +103,51 @@ describe("pub_render(format = \"pdf\")", {
         expect_false(any(grepl("Values \\d+$|Table part \\d+$", last)))
     })
 
+    it("shows the current numbered section for {section} via both engines", {
+        filler <- paste(rep("Words that fill the page.", 450L), collapse = " ")
+        sectioned <- pub_doc(
+            pub_section("Alpha", filler),
+            pub_section("Beta", "Short.", page_break = TRUE),
+            pub_section("Annex", "End.", numbered = FALSE),
+            meta = list(header = c(left = "Report", right = "{section}")),
+            front_matter = list("Cover.", pub_pagebreak())
+        )
+        for (engine in c("xelatex", "typst")) {
+            res <- pages(render(sectioned, engine))
+            first <- vapply(
+                res$text,
+                \(text) trimws(strsplit(text, "\n", fixed = TRUE)[[1L]][[1L]]),
+                character(1)
+            )
+
+            # the cover (no section yet), the TOC, two pages of Alpha, then Beta; the
+            # unnumbered annex doesn't change the section
+            expect_identical(first[[1L]], "Report", info = engine)
+            expect_match(first[[3L]], "^Report\\s+1\\s+Alpha$", info = engine)
+            expect_match(first[[4L]], "^Report\\s+1\\s+Alpha$", info = engine)
+            expect_match(first[[res$n]], "^Report\\s+2\\s+Beta$", info = engine)
+        }
+    })
+
+    it("leaves out header and footer on a plain first page via both engines", {
+        plain <- pub_doc(
+            pub_section("S", "Text."),
+            meta = list(header = c(left = "Head"), footer = c(left = "Foot")),
+            front_matter = list("Cover.", pub_pagebreak())
+        )
+        spec <- pub_report_spec("pdf", plain_first_page = TRUE)
+        for (engine in c("xelatex", "typst")) {
+            skip_if_no_pdf_engine(engine)
+            file <- withr::local_tempfile(fileext = ".pdf")
+            pub_render(plain, "pdf", file = file, spec = spec, pdf_engine = engine)
+            res <- pages(file)
+
+            expect_no_match(res$text[[1L]], "Head|Foot|Page", info = engine)
+            expect_match(res$text[[2L]], "Head", info = engine)
+            expect_match(res$text[[2L]], sprintf("Page 2 / %d", res$n), info = engine)
+        }
+    })
+
     it("draws horizontal rules via both engines", {
         # pandoc >= 3.10.1 writes `#divider()`, which pubflow's Typst template defines
         for (engine in c("xelatex", "typst")) {
@@ -456,6 +501,26 @@ describe("header and footer", {
             .typst_head_foot(traced[-1L]),
             "Can't expand",
             class = "pubflow_render_error"
+        )
+    })
+
+    it("write {section} as the first section mark of the page in LaTeX", {
+        lines <- .latex_head_foot(
+            list(header = c(right = "Part: {section} & more")),
+            labels
+        )
+
+        expect_identical(lines[seq_along(.latex_section_mark())], .latex_section_mark())
+        expect_true(
+            "\\fancyhead[R]{Part: \\FirstMark{pubflow-section} \\& more}" %in% lines
+        )
+        expect_false(any(grepl("NewMarkClass", .latex_head_foot(meta, labels))))
+    })
+
+    it("pass {section} to the Typst template as it is", {
+        expect_identical(
+            .typst_head_foot(list(header = c(right = "{section}"))),
+            list(`header-right` = "{section}")
         )
     })
 })

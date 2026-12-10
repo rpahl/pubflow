@@ -8,6 +8,9 @@
 //   `footer-right` (pandoc escapes them); "Page x / N" at the right of the
 //   footer unless `footer-right` is set (an empty one is passed as
 //   `footer-right-empty`, as pandoc treats an empty string as unset);
+//   `{section}` in them shows the current numbered level-1 heading (the
+//   first on the page, else the last before); none on the first page with
+//   the variable `plain-first-page`;
 // - a header or footer line without a centre part gives the left part the
 //   width that the right part leaves (a long left part wraps only then);
 // - captions above tables, below images; a caption above stays on the page
@@ -71,10 +74,26 @@ $endif$
   }
 }
 
+// The current numbered level-1 heading with its number: the first on the
+// page, else the last one before
+#let pubflow-section() = context {
+  let page = here().page()
+  let numbered = query(heading.where(level: 1)).filter(it => it.numbering != none)
+  let on-page = numbered.filter(it => it.location().page() == page)
+  let before = numbered.filter(it => it.location().page() < page)
+  let current = if on-page.len() > 0 { on-page.first() } else { before.at(-1, default: none) }
+  if current != none {
+    numbering(current.numbering, ..counter(heading).at(current.location()))
+    h(1em)
+    current.body
+  }
+}
+
 // A header or footer line: left, centre and right part. Without a centre
 // part, the left part gets the width that the right part leaves.
 #let pubflow-line(parts) = {
   set text(size: 0.85em)
+  show "{section}": _ => pubflow-section()
   let (left-part, center-part, right-part) = parts.map(part => if part == none { [] } else { part })
   if parts.at(1) == none {
     grid(
@@ -120,6 +139,7 @@ $endif$
   header: (none, none, none),
   footer: (none, none, none),
   title-block: true,
+  plain-first-page: false,
   doc,
 ) = {
   set document(
@@ -134,8 +154,8 @@ $endif$
     margin: margin,
     numbering: pagenumbering,
     columns: cols,
-    header: pubflow-line(header),
-    footer: pubflow-line(footer),
+    header: context if plain-first-page and here().page() == 1 { none } else { pubflow-line(header) },
+    footer: context if plain-first-page and here().page() == 1 { none } else { pubflow-line(footer) },
   )
 
   set par(
@@ -307,6 +327,7 @@ $endif$
   ),
   cols: $if(columns)$$columns$$else$1$endif$,
   title-block: $if(title-block)$true$else$false$endif$,
+  plain-first-page: $if(plain-first-page)$true$else$false$endif$,
   doc,
 )
 

@@ -482,6 +482,28 @@ describe(".docx_complete_sections()", {
         expect_identical(unname(tools::md5sum(path)), before)
     })
 
+    it("gives only the first section a different first page if asked", {
+        plain <- paste0(
+            "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>",
+            "<w:docGrid/></w:sectPr>"
+        )
+        path <- local_docx_body(paste0("<w:p/>", brk(TRUE), "<w:p/>", plain))
+
+        .docx_complete_sections(path, plain_first_page = TRUE)
+
+        res <- sections(path)
+        expect_identical(res[[1L]]$children, c("pgSz", "titlePg", "docGrid"))
+        expect_identical(res[[2L]]$children, c("pgSz", "docGrid"))
+
+        # a different first page of the reference stays as it is
+        path <- local_docx_body(paste0("<w:p/>", last))
+        .docx_complete_sections(path, plain_first_page = TRUE)
+        expect_identical(
+            sections(path)[[1L]]$children,
+            c("headerReference", "pgSz", "pgMar", "titlePg")
+        )
+    })
+
     it("sets the page of a document without breaks", {
         path <- local_docx_body(paste0("<w:p/>", last))
         page <- .settings_page(pub_page(orientation = "landscape"), "docx")

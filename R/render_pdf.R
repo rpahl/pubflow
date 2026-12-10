@@ -126,10 +126,17 @@
         variables[["title-meta"]] <- .latex_meta_text(meta[["title"]])
         variables[["author-meta"]] <- .latex_meta_text(meta[["author"]])
     }
+    before <- NULL
+    if (settings$plain_first_page) {
+        # after \maketitle, whose page style it replaces
+        before <- file.path(work, "pubflow-before.tex")
+        writeLines("\\thispagestyle{empty}", before)
+    }
     list(
         `pdf-engine` = "xelatex",
         `number-sections` = settings$number_sections,
         `include-in-header` = c(settings$latex_preamble, headFoot),
+        `include-before-body` = before,
         variables = variables,
         metadata = if (is.null(front)) .pandoc_metadata(meta)
     )
@@ -148,22 +155,35 @@
 #'
 #' pubflow's header file sets the default: the page number ("Page x / N") at the right
 #' of the footer. The labels are set at the start of the document, after babel or
-#' polyglossia have set theirs.
+#' polyglossia have set theirs. `{section}` becomes the first mark of the page in the
+#' mark class `pubflow-section` (the last one before if the page has none), which a
+#' numbered level-1 section inserts with its number and title; `\\sectionmark` keeps
+#' setting LaTeX's own marks (e.g. `\\rightmark` of a preamble).
 #' @param meta metadata of the document.
 #' @param labels `list(table, figure)` words of the captions.
 #' @noRd
 .latex_head_foot <- function(meta, labels) {
     lines <- character()
+    section <- FALSE
     for (part in c("header", "footer")) {
         values <- .expand_trace(meta[[part]], meta, format = "pdf")
         command <- if (part == "header") "fancyhead" else "fancyfoot"
         where <- c(left = "L", center = "C", right = "R")[names(values)]
-        lines <- c(
-            lines,
-            sprintf("\\%s[%s]{%s}", command, where, .latex_text(.one_line(values)))
+        text <- vapply(
+            .one_line(values),
+            \(value) {
+                paste(
+                    .latex_text(.split_section_token(value)),
+                    collapse = "\\FirstMark{pubflow-section}"
+                )
+            },
+            character(1)
         )
+        section <- section || any(grepl("{section}", values, fixed = TRUE))
+        lines <- c(lines, sprintf("\\%s[%s]{%s}", command, where, text))
     }
     c(
+        if (section) .latex_section_mark(),
         "% header and footer of the document",
         lines,
         "% caption labels",
@@ -175,6 +195,22 @@
             .latex_text(labels$table),
             .latex_text(labels$figure)
         )
+    )
+}
+
+
+.latex_section_mark <- function() {
+    c(
+        "% current section of the header and footer lines ({section})",
+        "\\NewMarkClass{pubflow-section}",
+        "\\makeatletter",
+        "\\let\\pubflow@sectionmark\\sectionmark",
+        paste0(
+            "\\renewcommand{\\sectionmark}[1]{\\pubflow@sectionmark{#1}",
+            "\\ifnum\\c@secnumdepth>\\z@",
+            "\\InsertMark{pubflow-section}{\\thesection\\quad #1}\\fi}"
+        ),
+        "\\makeatother"
     )
 }
 
@@ -208,7 +244,8 @@
                 page$paper
             },
             margin = lapply(margins, \(x) sprintf("%gcm", x)),
-            `title-block` = is.null(front)
+            `title-block` = is.null(front),
+            `plain-first-page` = settings$plain_first_page
         ),
         metadata = c(.pandoc_metadata(meta), .typst_head_foot(meta))
     )

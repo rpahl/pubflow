@@ -1,5 +1,10 @@
 # pubflow 0.0.0.9068
 
+* Header and footer lines can show the current section: `{section}` becomes the
+  number and title of the current numbered top-level section (in PDF via both
+  engines and in Word), e.g. `header = c(right = "{section}")`.
+* `pub_report_spec(plain_first_page = TRUE)` leaves out the header and footer on
+  the first page of DOCX and PDF reports, e.g. on a title page.
 * PDF via Typst: a table's caption, and a heading just before it, no longer stay
   alone at the bottom of a page; they move to the next page with the table.
 * PDF via Typst: a header or footer line without a centre part gives its left part

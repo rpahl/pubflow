@@ -107,7 +107,14 @@ DOCX and PDF files show the \code{header} and \code{footer} lines of the documen
 \item \code{{trace}} in a line is replaced by a line that says who rendered the report and
 when, e.g. "Jane Doe at 07-Oct-2026 12:00:00 UTC (myapp v1.2.0)" (see
 \code{\link[=pub_trace_stamp]{pub_trace_stamp()}}).
+\item \code{{section}} shows the number and title of the current numbered top-level section:
+the first that starts on the page, else the last one before. Unnumbered sections
+don't change it, and pages before the first numbered section show nothing (in
+Word, which looks for the section itself, the first one; see
+\code{\link[=pub_pp_docx_header_footer]{pub_pp_docx_header_footer()}}).
 \item The footer gets "Page x / N" at the right unless the \code{footer} has a \code{right} part.
+\item \code{pub_report_spec(plain_first_page = TRUE)} leaves out the header and footer on the
+first page, e.g. on a title page.
 }
 }
 

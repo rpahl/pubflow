@@ -141,3 +141,24 @@
 .strip_control <- function(x) {
     gsub("[\x01-\x08\x0B\x0C\x0E-\x1F]", "", x, perl = TRUE)
 }
+
+#' Split a header or footer line at its `{section}` tokens
+#'
+#' The engines write the current section themselves, so the text around the tokens is
+#' escaped separately and the engine's code goes between the parts.
+#' @param x `character(1)` line.
+#' @return `character`: the texts before, between and after the tokens (empty ones
+#'   kept), one more than there are tokens.
+#' @noRd
+.split_section_token <- function(x) {
+    token <- "{section}"
+    parts <- character()
+    repeat {
+        at <- regexpr(token, x, fixed = TRUE)
+        if (at < 0L) {
+            return(c(parts, x))
+        }
+        parts <- c(parts, substr(x, 1L, at - 1L))
+        x <- substr(x, at + nchar(token), nchar(x))
+    }
+}

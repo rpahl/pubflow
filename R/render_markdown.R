@@ -1138,7 +1138,12 @@ pub_markdown <- function(
 #' @return `character` lines.
 #' @noRd
 .yaml_lines <- function(x, indent = "") {
-    lists <- c("input-files", "resource-path", "include-in-header")
+    lists <- c(
+        "input-files",
+        "resource-path",
+        "include-in-header",
+        "include-before-body"
+    )
     unlist(
         lapply(names(x), \(key) {
             value <- x[[key]]

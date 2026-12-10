@@ -41,6 +41,7 @@
 #' | `number_sections` | numbers | heading styles | numbers | numbers |
 #' | `labels` | captions | captions | captions | captions |
 #' | `page` | - | every section | page | - |
+#' | `plain_first_page` | - | different first page | first page | - |
 #' | `figure` devices | png, svg | png | png, pdf / png, svg | png, svg |
 #' | `placeholder_color` | CSS colour | - | text colour | - |
 #' | `lock` | - | tables, figures, header, footer | - | - |
@@ -76,6 +77,10 @@
 #' * `number_sections`: `FALSE` leaves every heading unnumbered (in Word the "Heading n
 #'   Unnumbered" styles).
 #' * `labels`: the words before the caption numbers, `list(table, figure)`.
+#' * `plain_first_page`: `TRUE` leaves out the header and footer on the first page,
+#'   e.g. on a title page; the pages keep their numbers. Word gets a different first
+#'   page, whose header and footer stay empty unless the reference document has its
+#'   own first-page header and footer.
 #' * `page`: a [pub_page()].
 #'   * By default, DOCX keeps the page of the reference document and PDF is A4 portrait
 #'     with margins of 2.5 cm (2 cm at the bottom).
@@ -154,6 +159,7 @@
 #' @param number_sections `TRUE`: number the sections.
 #' @param labels Named list of the caption words `table` and `figure`.
 #' @param page A [pub_page()] or `NULL`.
+#' @param plain_first_page `TRUE`: no header and footer on the first page (see Details).
 #' @param figure Device settings of figures (see Details) or `NULL`.
 #' @param placeholder_color Colour of placeholders (`"#rrggbb"`) or `NULL`.
 #' @param lock `TRUE`, `FALSE` or `NULL` (see Details).
@@ -232,6 +238,7 @@ pub_report_spec <- function(
     labels = list(table = "Table", figure = "Figure"),
     # Look
     page = NULL,
+    plain_first_page = FALSE,
     figure = NULL,
     placeholder_color = NULL,
     # Checks and protection
@@ -279,6 +286,7 @@ pub_report_spec <- function(
         toc_depth = fields[["toc_depth"]] %||% 3L,
         number_sections = fields[["number_sections"]] %||% TRUE,
         page = fields[["page"]],
+        plain_first_page = fields[["plain_first_page"]] %||% FALSE,
         figure = if (!identical(fields[["figure"]], list())) fields[["figure"]],
         labels = .check_spec_labels(fields[["labels"]] %||% list(), call),
         placeholder_color = fields[["placeholder_color"]],
@@ -404,6 +412,9 @@ print.pub_page <- function(x, ...) {
                 .page_text(x$page)
             }
         },
+        plain_first_page = if (x$format %in% c("docx", "pdf")) {
+            if (x$plain_first_page) "yes" else "no"
+        },
         figure = if (is.null(x$figure)) {
             "default"
         } else {
@@ -504,7 +515,7 @@ print.pub_page <- function(x, ...) {
     if (!is.null(spec$front_matter) && !is.function(spec$front_matter)) {
         abort("`front_matter` must be a function or `NULL`.")
     }
-    for (arg in c("toc", "number_sections")) {
+    for (arg in c("toc", "number_sections", "plain_first_page")) {
         if (!rlang::is_bool(spec[[arg]])) {
             abort(sprintf("`%s` must be `TRUE` or `FALSE`.", arg))
         }
@@ -602,10 +613,13 @@ print.pub_page <- function(x, ...) {
         page = c("docx", "pdf"),
         placeholder_color = c("html", "pdf"),
         lock = "docx",
-        pandoc_args = c("docx", "pdf")
+        pandoc_args = c("docx", "pdf"),
+        plain_first_page = c("docx", "pdf")
     )
     for (field in names(used)) {
-        set <- length(spec[[field]]) > 0L
+        # plain_first_page = FALSE is the default of every format
+        set <- length(spec[[field]]) > 0L &&
+            !(field == "plain_first_page" && isFALSE(spec[[field]]))
         if (set && !spec$format %in% used[[field]]) {
             rlang::abort(
                 sprintf(
@@ -701,9 +715,9 @@ print.pub_page <- function(x, ...) {
 #' @param spec a `pub_report_spec`.
 #' @param target `"html"`, `"docx"`, `"latex"`, `"typst"` or `"md"`.
 #' @return `list(target, format, reference_docx, latex_preamble, typst_template, labels,
-#'   placeholder_color, page, figure, front_matter, toc, toc_depth, number_sections,
-#'   lock, pandoc_args)`: templates are paths (pubflow's by default; LaTeX: pubflow's
-#'   header, then the spec's), `page` is
+#'   placeholder_color, page, plain_first_page, figure, front_matter, toc, toc_depth,
+#'   number_sections, lock, pandoc_args)`: templates are paths (pubflow's by default;
+#'   LaTeX: pubflow's header, then the spec's), `page` is
 #'   `list(paper, width, height, top, bottom, left, right, turn)` in cm (width and
 #'   height swapped for a landscape page, `turn` `TRUE`) or `NULL` (DOCX without a page,
 #'   HTML, Markdown), `figure` is `list(device, res)`, the colour a hex string without
@@ -727,6 +741,9 @@ print.pub_page <- function(x, ...) {
         labels = spec$labels,
         placeholder_color = .settings_color(spec$placeholder_color, target),
         page = .settings_page(spec$page, target),
+        plain_first_page = target %in%
+            c("docx", "latex", "typst") &&
+            spec$plain_first_page,
         figure = .settings_figure(spec$figure, target, spec$format, call),
         front_matter = spec$front_matter,
         toc = spec$toc,

@@ -39,6 +39,11 @@
 #'
 #' * `{trace}` becomes the trace stamp (see [pub_trace_stamp()]) and line breaks become
 #'   spaces.
+#' * `{section}` becomes fields that Word fills in on each page with the number and the
+#'   title of the first paragraph of the style "Heading 1" on the page, else of the last
+#'   one before it, else of the first one after it (Word's `STYLEREF`). It stays empty
+#'   if the document has no numbered top-level section or the spec numbers none, as
+#'   Word would show an error text there.
 #' * The text takes the format of the first run in the bookmark that has one.
 #' * It goes into every header and footer of the file that has the bookmark. Settings of
 #'   the reference document (e.g. different first or even pages) are kept.
@@ -101,8 +106,9 @@ pub_pp_docx_header_footer <- function(header = NULL, footer = NULL) {
             footer = footer %||% doc$meta[["footer"]]
         )
         values <- .docx_bookmark_values(lines, doc$meta)
+        section <- .docx_has_section(doc, spec)
         if (length(values) > 0L) {
-            .docx_edit(path, \(dir) .docx_fill_bookmarks(dir, values))
+            .docx_edit(path, \(dir) .docx_fill_bookmarks(dir, values, section))
         }
         invisible(path)
     }
@@ -238,20 +244,42 @@ pub_pp_docx_lock <- function() {
     values
 }
 
+#' Whether `{section}` can show a section in Word: the document has a numbered
+#' top-level section (style "Heading 1")
+#'
+#' Word's STYLEREF field shows an error text where the document has no paragraph of the
+#' style, so `{section}` is left empty then.
+#' @param doc a `pub_doc`.
+#' @param spec the `pub_report_spec` of the render or `NULL`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.docx_has_section <- function(doc, spec) {
+    if (!is.null(spec) && isFALSE(spec$number_sections)) {
+        return(FALSE)
+    }
+    any(vapply(
+        doc$children,
+        \(x) inherits(x, "pub_section") && isTRUE(x$numbered),
+        logical(1)
+    ))
+}
+
 #' Set the text of bookmarks in the header and footer parts
 #'
 #' @param dir directory of the unpacked DOCX file.
 #' @param values named `character`: text per bookmark name.
+#' @param section `TRUE`: `{section}` becomes fields of the current section, `FALSE`:
+#'   nothing.
 #' @return `TRUE`; an error naming the bookmarks of non-empty values that no part has.
 #' @noRd
-.docx_fill_bookmarks <- function(dir, values) {
+.docx_fill_bookmarks <- function(dir, values, section = TRUE) {
     found <- character()
     for (file in .docx_header_footer_parts(dir)) {
         xml <- xml2::read_xml(file)
         hits <- vapply(
             names(values),
             \(name) {
-                .docx_set_bookmark(xml, name, values[[name]])
+                .docx_set_bookmark(xml, name, values[[name]], section)
             },
             logical(1)
         )
@@ -277,16 +305,19 @@ pub_pp_docx_lock <- function() {
     TRUE
 }
 
-#' Replace the runs of a bookmark by one run with `text`
+#' Replace the runs of a bookmark by runs with `text`
 #'
-#' The new run keeps the run properties of the first old one. The bookmark must start
-#' and end in the same paragraph.
+#' The new runs keep the run properties of the first old one. The bookmark must start
+#' and end in the same paragraph. `{section}` in `text` becomes the number and title of
+#' the current section: STYLEREF fields of the style "Heading 1", which Word fills in
+#' for each page.
 #' @param xml a header or footer part (changed in place).
 #' @param name name of the bookmark.
 #' @param text `character(1)` new text.
+#' @param section `FALSE`: `{section}` becomes nothing.
 #' @return `TRUE` if the part has the bookmark.
 #' @noRd
-.docx_set_bookmark <- function(xml, name, text) {
+.docx_set_bookmark <- function(xml, name, text, section = TRUE) {
     start <- xml2::xml_find_first(
         xml,
         sprintf("//w:bookmarkStart[@w:name = '%s']", name),
@@ -310,17 +341,60 @@ pub_pp_docx_lock <- function() {
         ),
         .w_ns
     )
-    run <- xml2::xml_add_sibling(start, "w:r", .where = "after")
     rPr <- xml2::xml_find_first(old, "descendant-or-self::w:r/w:rPr", .w_ns)
     rPr <- Find(\(x) !inherits(x, "xml_missing"), as.list(rPr))
-    if (!is.null(rPr)) {
-        xml2::xml_remove(rPr, free = FALSE)
-        xml2::xml_add_child(run, rPr, .copy = FALSE)
+    last <- start
+    add_run <- function(fill) {
+        last <<- xml2::xml_add_sibling(last, "w:r", .where = "after")
+        if (!is.null(rPr)) {
+            xml2::xml_add_child(last, rPr)
+        }
+        fill(last)
     }
-    t <- xml2::xml_add_child(run, "w:t", text)
-    xml2::xml_set_attr(t, "xml:space", "preserve")
+    add_text <- function(x) {
+        add_run(\(run) {
+            t <- xml2::xml_add_child(run, "w:t", x)
+            xml2::xml_set_attr(t, "xml:space", "preserve")
+        })
+    }
+    parts <- .split_section_token(text)
+    for (i in seq_along(parts)) {
+        if (i > 1L && section) {
+            .docx_add_field(add_run, " STYLEREF \"Heading 1\" \\n ")
+            add_text("\u2003")
+            .docx_add_field(add_run, " STYLEREF \"Heading 1\" ")
+        }
+        if (nzchar(parts[[i]]) || length(parts) == 1L) {
+            add_text(parts[[i]])
+        }
+    }
     xml2::xml_remove(old)
     TRUE
+}
+
+#' Add the runs of a complex field (begin, instruction, separator, empty result, end)
+#' @param add_run `function(fill)` adding a run after the last one and calling `fill`
+#'   with it.
+#' @param instruction `character(1)` field instruction.
+#' @noRd
+.docx_add_field <- function(add_run, instruction) {
+    char <- \(type) {
+        \(run) {
+            xml2::xml_set_attr(
+                xml2::xml_add_child(run, "w:fldChar"),
+                "w:fldCharType",
+                type
+            )
+        }
+    }
+    add_run(char("begin"))
+    add_run(\(run) {
+        x <- xml2::xml_add_child(run, "w:instrText", instruction)
+        xml2::xml_set_attr(x, "xml:space", "preserve")
+    })
+    add_run(char("separate"))
+    add_run(\(run) xml2::xml_add_child(run, "w:t"))
+    add_run(char("end"))
 }
 
 

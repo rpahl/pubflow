@@ -49,7 +49,12 @@
     properties <- if (!is.null(front)) {
         list(title = doc$meta[["title"]], creator = doc$meta[["author"]])
     }
-    .docx_complete_sections(output, page = settings$page, properties = properties)
+    .docx_complete_sections(
+        output,
+        page = settings$page,
+        properties = properties,
+        plain_first_page = settings$plain_first_page
+    )
     output
 }
 
@@ -143,9 +148,17 @@
 #'   landscape.
 #' @param properties `list(title, creator)` for `docProps/core.xml` (the document's
 #'   title and author when front matter replaces the title block) or `NULL`.
+#' @param plain_first_page `TRUE`: the first section gets a different first page
+#'   (`w:titlePg`); without first-page header and footer of its own, its header and
+#'   footer are empty.
 #' @return `path`, invisibly.
 #' @noRd
-.docx_complete_sections <- function(path, page = NULL, properties = NULL) {
+.docx_complete_sections <- function(
+    path,
+    page = NULL,
+    properties = NULL,
+    plain_first_page = FALSE
+) {
     dir <- tempfile("pubflow-docx-")
     on.exit(unlink(dir, recursive = TRUE), add = TRUE)
     zip::unzip(path, files = "word/document.xml", exdir = dir)
@@ -155,12 +168,20 @@
     body <- xml2::xml_find_first(xml, "/w:document/w:body", ns)
     breaks <- xml2::xml_find_all(body, "w:p/w:pPr/w:sectPr", ns)
     properties <- Filter(Negate(is.null), properties)
-    if (length(breaks) == 0L && is.null(page) && length(properties) == 0L) {
+    if (
+        length(breaks) == 0L &&
+            is.null(page) &&
+            length(properties) == 0L &&
+            !plain_first_page
+    ) {
         return(invisible(path))
     }
     last <- xml2::xml_find_first(body, "w:sectPr", ns)
     if (!is.null(page)) {
         .docx_set_page(last, page, ns)
+    }
+    if (plain_first_page) {
+        .docx_set_title_page(last, ns)
     }
     .docx_copy_sections(body, breaks, last, ns)
     zip::unzip(path, exdir = dir)
@@ -207,6 +228,34 @@
         xml2::xml_remove(xml2::xml_find_all(last, "w:titlePg", ns))
     }
     invisible()
+}
+
+#' Give a section a different first page (`w:titlePg`) unless it has one
+#' @param sectPr a `w:sectPr` node, changed in place.
+#' @param ns namespaces of the document.
+#' @return `sectPr`, invisibly.
+#' @noRd
+.docx_set_title_page <- function(sectPr, ns) {
+    if (!inherits(xml2::xml_find_first(sectPr, "w:titlePg", ns), "xml_missing")) {
+        return(invisible(sectPr))
+    }
+    # schema order: w:titlePg comes before these children
+    after <- c(
+        "textDirection",
+        "bidi",
+        "rtlGutter",
+        "docGrid",
+        "printerSettings",
+        "sectPrChange"
+    )
+    children <- xml2::xml_children(sectPr)
+    first <- which(xml2::xml_name(children) %in% after)
+    if (length(first) > 0L) {
+        xml2::xml_add_sibling(children[[first[[1L]]]], "w:titlePg", .where = "before")
+    } else {
+        xml2::xml_add_child(sectPr, "w:titlePg")
+    }
+    invisible(sectPr)
 }
 
 #' Set the page size and margins of a section (twips, see `.docx_twips()`)

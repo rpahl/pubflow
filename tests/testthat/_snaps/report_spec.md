@@ -9,6 +9,7 @@
         toc               depth 3
         number_sections   yes
         page              reference document
+        plain_first_page  no
         figure            default
         labels            Table, Figure
         lock              marked items
@@ -27,6 +28,7 @@
         toc               no
         number_sections   yes
         page              Letter portrait, margins top 2.5, bottom 2, left 2.5, right 2.5 cm
+        plain_first_page  no
         figure            device = png, res = 300
         labels            Tab., Figure
         placeholder_color #123456
