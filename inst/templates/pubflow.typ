@@ -80,7 +80,8 @@ $endif$
 // numbered one on count, so the front matter and the outline show nothing.
 #let pubflow-section() = context {
   let page = here().page()
-  let headings = query(heading.where(level: 1))
+  // not the titles of outlines (contents, lists of figures or tables)
+  let headings = query(heading.where(level: 1, outlined: true))
   let first = headings.position(it => it.numbering != none)
   let body = if first == none { () } else { headings.slice(first) }
   let current = body.find(it => it.location().page() == page)

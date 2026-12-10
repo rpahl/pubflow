@@ -134,7 +134,7 @@ describe("pub_render(format = \"pdf\")", {
                 character(1)
             )
 
-            beta <- which(grepl("Short.", res$text, fixed = TRUE))
+            beta <- grep("Short.", res$text, fixed = TRUE)
 
             # the cover and the TOC (no section yet), the pages of Alpha, Beta, then
             # the pages of the unnumbered annex: its title without a number
@@ -166,7 +166,7 @@ describe("pub_render(format = \"pdf\")", {
         )
         for (engine in c("xelatex", "typst")) {
             res <- pages(render(landscaped, engine))
-            gamma <- which(grepl("After\\.", res$text))
+            gamma <- grep("After.", res$text, fixed = TRUE)
             wide <- which(res$landscape)
             appendix <- wide[wide > gamma]
             wide <- wide[wide < gamma]

@@ -116,10 +116,11 @@ pub_pp_docx_header_footer <- function(header = NULL, footer = NULL) {
             .docx_edit(path, \(dir) {
                 # Word's STYLEREF field shows an error text in a file without a
                 # paragraph of the style
-                if (any(grepl("{section}", values, fixed = TRUE))) {
-                    if (!.docx_section_headings(dir)) {
-                        values <- gsub("{section}", "", values, fixed = TRUE)
-                    }
+                if (
+                    any(grepl("{section}", values, fixed = TRUE)) &&
+                        !.docx_section_headings(dir)
+                ) {
+                    values <- gsub("{section}", "", values, fixed = TRUE)
                 }
                 .docx_fill_bookmarks(dir, values)
             })
@@ -312,50 +313,35 @@ pub_pp_docx_lock <- function() {
         ),
         .w_ns
     )
-    later <- if (isTRUE(plain)) {
-        xml2::xml_find_all(
-            first,
-            sprintf(
-                paste0("following::w:p/", pStyle),
-                xml2::xml_attr(unnumbered, "w:styleId", ns = .w_ns)
-            ),
-            .w_ns
-        )
-    } else {
-        list()
+    if (!isTRUE(plain)) {
+        return(TRUE)
     }
+    later <- xml2::xml_find_all(
+        first,
+        sprintf(
+            paste0("following::w:p/", pStyle),
+            xml2::xml_attr(unnumbered, "w:styleId", ns = .w_ns)
+        ),
+        .w_ns
+    )
     for (node in later) {
         xml2::xml_set_attr(node, "w:val", heading1, ns = .w_ns)
-        .docx_numbering_off(xml2::xml_parent(node))
+        pPr <- xml2::xml_parent(node)
+        xml2::xml_remove(xml2::xml_find_all(pPr, "w:numPr", .w_ns))
+        numPr <- .docx_add_ordered_child(pPr, "numPr", .pPr_order)
+        for (name in c("w:ilvl", "w:numId")) {
+            xml2::xml_set_attr(
+                xml2::xml_add_child(numPr, name),
+                "w:val",
+                "0",
+                ns = .w_ns
+            )
+        }
     }
     if (length(later) > 0L) {
         xml2::write_xml(xml, file, options = "as_xml")
     }
     TRUE
-}
-
-.docx_numbering_off <- function(pPr) {
-    numPr <- xml2::xml_find_first(pPr, "w:numPr", .w_ns)
-    if (inherits(numPr, "xml_missing")) {
-        # w:numPr follows these in the schema's order of paragraph properties
-        before <- xml2::xml_find_all(
-            pPr,
-            paste0(
-                "w:pStyle | w:keepNext | w:keepLines | w:pageBreakBefore | ",
-                "w:framePr | w:widowControl"
-            ),
-            .w_ns
-        )
-        numPr <- xml2::xml_add_sibling(
-            before[[length(before)]],
-            "w:numPr",
-            .where = "after"
-        )
-    }
-    xml2::xml_remove(xml2::xml_children(numPr))
-    for (name in c("w:ilvl", "w:numId")) {
-        xml2::xml_set_attr(xml2::xml_add_child(numPr, name), "w:val", "0", ns = .w_ns)
-    }
 }
 
 #' Set the text of bookmarks in the header and footer parts

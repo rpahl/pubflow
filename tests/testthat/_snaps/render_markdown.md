@@ -397,6 +397,10 @@
       
       # Figures {.unnumbered}
       
+      ```{=latex}
+      \ifdefined\pubflowsectionmark\pubflowsectionmark{Figures}\fi
+      ```
+      
       ![Points](<doc_files/figure-2.png>){#points width=3.15in}
       
       ```{=latex}
