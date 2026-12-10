@@ -73,12 +73,12 @@
 #' * `{trace}` in a line is replaced by a line that says who rendered the report and
 #'   when, e.g. "Jane Doe at 07-Oct-2026 12:00:00 UTC (myapp v1.2.0)" (see
 #'   [pub_trace_stamp()]).
-#' * `{section}` shows the number and title of the current numbered top-level section:
-#'   the first that starts on the page, else the last one before. Unnumbered sections
-#'   don't change it, and pages before the first numbered section show nothing (in
-#'   Word, which looks for the section itself, the first one; see
-#'   [pub_pp_docx_header_footer()]). With xelatex, top-level sections must be LaTeX
-#'   `\\section`s (pandoc's default, not `--top-level-division=chapter`).
+#' * `{section}` shows the current top-level section, the first that starts on the
+#'   page, else the last one before: its number and title, or only the title of an
+#'   unnumbered one. Pages before the first numbered section (front matter, table of
+#'   contents) show nothing (in Word, which looks for the section itself, the first
+#'   one; see [pub_pp_docx_header_footer()]). With xelatex, top-level sections must be
+#'   LaTeX `\\section`s (pandoc's default, not `--top-level-division=chapter`).
 #' * The footer gets "Page x / N" at the right unless the `footer` has a `right` part.
 #' * `pub_report_spec(plain_first_page = TRUE)` leaves out the header and footer on the
 #'   first page, e.g. on a title page.

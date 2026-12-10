@@ -807,6 +807,65 @@ describe("pub_render(format = \"docx\") with the post-processors", {
         }
     })
 
+    it("gives {section} the unnumbered top-level sections after the first numbered", {
+        doc <- pub_doc(
+            pub_section("Alpha", "x"),
+            pub_section("Annex", "y", numbered = FALSE),
+            meta = list(header = c(left = "{section}")),
+            front_matter = list(pub_section("Signatures", "z", numbered = FALSE))
+        )
+        heading <- function(xml, title) {
+            p <- xml2::xml_find_first(
+                xml,
+                sprintf("//w:p[w:pPr/w:pStyle and normalize-space(.) = '%s']", title),
+                .w_ns
+            )
+            list(
+                style = xml2::xml_attr(
+                    xml2::xml_find_first(p, "w:pPr/w:pStyle", .w_ns),
+                    "w:val",
+                    ns = .w_ns
+                ),
+                numId = xml2::xml_attr(
+                    xml2::xml_find_first(p, "w:pPr/w:numPr/w:numId", .w_ns),
+                    "w:val",
+                    ns = .w_ns
+                )
+            )
+        }
+        path <- render(doc)
+        # the post-processor again: changes nothing
+        pub_pp_docx_header_footer()(path, doc, pub_report_spec("docx"))
+        xml <- docx_xml(path)
+
+        # STYLEREF "Heading 1" finds the annex: its style without the numbering
+        expect_identical(heading(xml, "Annex"), list(style = "Heading1", numId = "0"))
+        expect_identical(count(xml, "//w:numPr"), 1L)
+        # the front matter keeps its style, as does the numbered section
+        expect_identical(
+            heading(xml, "Signatures"),
+            list(style = "Heading1Unnumbered", numId = NA_character_)
+        )
+        expect_identical(
+            heading(xml, "Alpha"),
+            list(style = "Heading1", numId = NA_character_)
+        )
+        expect_identical(docx_bad_parts(path), character())
+    })
+
+    it("leaves the unnumbered sections as they are without {section}", {
+        doc <- pub_doc(
+            pub_section("Alpha", "x"),
+            pub_section("Annex", "y", numbered = FALSE),
+            meta = list(header = c(left = "Report"))
+        )
+
+        xml <- docx_xml(render(doc))
+
+        expect_identical(count(xml, "//w:numPr"), 0L)
+        expect_identical(count(xml, "//w:pStyle[@w:val = 'Heading1Unnumbered']"), 1L)
+    })
+
     it("writes a file that pandoc reads, with no extra declarations", {
         unlocked <- render(doc, lock = FALSE)
 

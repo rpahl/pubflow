@@ -44,7 +44,10 @@
 #'   one before it, else of the first one after it (Word's `STYLEREF`). It stays empty
 #'   in a file without such a paragraph (no numbered top-level section, or a spec that
 #'   numbers none), where Word would show an error text. The number comes from the
-#'   list numbering of "Heading 1", as in pubflow's reference document.
+#'   list numbering of "Heading 1", as in pubflow's reference document. So that the
+#'   fields find them, the unnumbered top-level sections after the first numbered one
+#'   get the style "Heading 1" with the numbering switched off, the definition of
+#'   "Heading 1 Unnumbered" in pubflow's reference document.
 #' * The text takes the format of the first run in the bookmark that has one.
 #' * It goes into every header and footer of the file that has the bookmark. Settings of
 #'   the reference document (e.g. different first or even pages) are kept.
@@ -111,8 +114,10 @@ pub_pp_docx_header_footer <- function(header = NULL, footer = NULL) {
             .docx_edit(path, \(dir) {
                 # Word's STYLEREF field shows an error text in a file without a
                 # paragraph of the style
-                if (!.docx_has_heading1(dir)) {
-                    values <- gsub("{section}", "", values, fixed = TRUE)
+                if (any(grepl("{section}", values, fixed = TRUE))) {
+                    if (!.docx_section_headings(dir)) {
+                        values <- gsub("{section}", "", values, fixed = TRUE)
+                    }
                 }
                 .docx_fill_bookmarks(dir, values)
             })
@@ -251,33 +256,93 @@ pub_pp_docx_lock <- function() {
     values
 }
 
-#' Whether an unpacked DOCX file has a paragraph of the style "Heading 1"
+#' Prepare the top-level headings of an unpacked DOCX file for `{section}`
 #'
-#' By the style's name: its id depends on the language of the reference document
-#' (e.g. "berschrift1" in German).
+#' Word's `STYLEREF "Heading 1"` sees only paragraphs of that style. So the unnumbered
+#' top-level headings after the first numbered one ("Heading 1 Unnumbered") get the
+#' style "Heading 1" with the list numbering switched off, which is how pubflow's
+#' reference document defines "Heading 1 Unnumbered": they look the same, keep their
+#' outline level (table of contents) and set `{section}` to their title. Those before
+#' it (front matter) keep their style. The styles are found by name: their ids depend
+#' on the language of the reference document (e.g. "berschrift1" in German).
+#' @param dir directory of the unpacked DOCX file.
+#' @return `TRUE` if the file has a paragraph of the style "Heading 1" (else
+#'   `{section}` must stay empty).
 #' @noRd
-.docx_has_heading1 <- function(dir) {
+.docx_section_headings <- function(dir) {
     styles <- xml2::read_xml(file.path(dir, "word", "styles.xml"))
-    id <- xml2::xml_attr(
-        xml2::xml_find_first(
-            styles,
+    styleId <- function(name) {
+        xpath <- sprintf(
             paste0(
                 "//w:style[@w:type = 'paragraph' and translate(w:name/@w:val, ",
-                "'HEADING', 'heading') = 'heading 1']"
+                "'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') = '%s']"
             ),
-            .w_ns
-        ),
-        "w:styleId",
-        ns = .w_ns
-    )
-    if (is.na(id)) {
+            name
+        )
+        xml2::xml_attr(
+            xml2::xml_find_first(styles, xpath, .w_ns),
+            "w:styleId",
+            ns = .w_ns
+        )
+    }
+    heading1 <- styleId("heading 1")
+    if (is.na(heading1)) {
         return(FALSE)
     }
-    xml <- xml2::read_xml(file.path(dir, "word", "document.xml"))
-    !inherits(
-        xml2::xml_find_first(xml, sprintf("//w:pStyle[@w:val = '%s']", id), .w_ns),
-        "xml_missing"
+    file <- file.path(dir, "word", "document.xml")
+    xml <- xml2::read_xml(file)
+    pStyle <- "w:pPr/w:pStyle[@w:val = '%s']"
+    first <- xml2::xml_find_first(
+        xml,
+        sprintf(paste0("//w:p[", pStyle, "]"), heading1),
+        .w_ns
     )
+    if (inherits(first, "xml_missing")) {
+        return(FALSE)
+    }
+    unnumbered <- styleId("heading 1 unnumbered")
+    later <- if (is.na(unnumbered)) {
+        list()
+    } else {
+        xml2::xml_find_all(
+            first,
+            sprintf(paste0("following::w:p/", pStyle), unnumbered),
+            .w_ns
+        )
+    }
+    for (style in later) {
+        xml2::xml_set_attr(style, "w:val", heading1, ns = .w_ns)
+        # w:numPr follows these in the schema's order of paragraph properties
+        before <- xml2::xml_find_all(
+            style,
+            paste0(
+                "self::* | following-sibling::*[self::w:keepNext or self::w:keepLines ",
+                "or self::w:pageBreakBefore or self::w:framePr or self::w:widowControl]"
+            ),
+            .w_ns
+        )
+        numPr <- xml2::xml_add_sibling(
+            before[[length(before)]],
+            "w:numPr",
+            .where = "after"
+        )
+        xml2::xml_set_attr(
+            xml2::xml_add_child(numPr, "w:ilvl"),
+            "w:val",
+            "0",
+            ns = .w_ns
+        )
+        xml2::xml_set_attr(
+            xml2::xml_add_child(numPr, "w:numId"),
+            "w:val",
+            "0",
+            ns = .w_ns
+        )
+    }
+    if (length(later) > 0L) {
+        xml2::write_xml(xml, file, options = "as_xml")
+    }
+    TRUE
 }
 
 #' Set the text of bookmarks in the header and footer parts
