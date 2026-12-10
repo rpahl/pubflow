@@ -174,6 +174,7 @@ describe("pub_render(format = \"pdf\")", {
             meta = list(header = c(left = "Head"), footer = c(left = "Foot")),
             front_matter = list("Cover.", pub_pagebreak())
         )
+        skip_if_not_installed("pdftools")
         spec <- pub_report_spec("pdf", plain_first_page = TRUE)
         for (engine in c("xelatex", "typst")) {
             skip_if_no_pdf_engine(engine)
