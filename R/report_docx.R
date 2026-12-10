@@ -43,7 +43,8 @@
 #'   title of the first paragraph of the style "Heading 1" on the page, else of the last
 #'   one before it, else of the first one after it (Word's `STYLEREF`). It stays empty
 #'   in a file without such a paragraph (no numbered top-level section, or a spec that
-#'   numbers none), where Word would show an error text.
+#'   numbers none), where Word would show an error text. The number comes from the
+#'   list numbering of "Heading 1", as in pubflow's reference document.
 #' * The text takes the format of the first run in the bookmark that has one.
 #' * It goes into every header and footer of the file that has the bookmark. Settings of
 #'   the reference document (e.g. different first or even pages) are kept.
@@ -250,10 +251,31 @@ pub_pp_docx_lock <- function() {
     values
 }
 
+#' Whether an unpacked DOCX file has a paragraph of the style "Heading 1"
+#'
+#' By the style's name: its id depends on the language of the reference document
+#' (e.g. "berschrift1" in German).
+#' @noRd
 .docx_has_heading1 <- function(dir) {
+    styles <- xml2::read_xml(file.path(dir, "word", "styles.xml"))
+    id <- xml2::xml_attr(
+        xml2::xml_find_first(
+            styles,
+            paste0(
+                "//w:style[@w:type = 'paragraph' and translate(w:name/@w:val, ",
+                "'HEADING', 'heading') = 'heading 1']"
+            ),
+            .w_ns
+        ),
+        "w:styleId",
+        ns = .w_ns
+    )
+    if (is.na(id)) {
+        return(FALSE)
+    }
     xml <- xml2::read_xml(file.path(dir, "word", "document.xml"))
     !inherits(
-        xml2::xml_find_first(xml, "//w:pStyle[@w:val = 'Heading1']", .w_ns),
+        xml2::xml_find_first(xml, sprintf("//w:pStyle[@w:val = '%s']", id), .w_ns),
         "xml_missing"
     )
 }

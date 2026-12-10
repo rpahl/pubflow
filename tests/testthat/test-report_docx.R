@@ -279,6 +279,28 @@ describe("pub_pp_docx_header_footer()", {
         expect_identical(bookmark(path, "footer_left"), "Part ")
     })
 
+    it("finds \"Heading 1\" by its name, whatever its id", {
+        path <- local_docx_copy()
+        # a German reference document: the id is the translated name
+        docx_edit_part(
+            path,
+            "word/styles.xml",
+            "w:styleId=\"Heading1\"",
+            "w:styleId=\"berschrift1\""
+        )
+        docx_edit_part(
+            path,
+            "word/document.xml",
+            "w:val=\"Heading1\"",
+            "w:val=\"berschrift1\""
+        )
+        doc <- pub_doc(meta = list(footer = c(left = "{section}", right = "")))
+
+        apply_pp(pub_pp_docx_header_footer(), doc, path)
+
+        expect_length(fields(path), 2L)
+    })
+
     it("replaces the page number with a right footer line", {
         path <- local_docx_copy()
 

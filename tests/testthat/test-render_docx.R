@@ -495,6 +495,15 @@ describe(".docx_complete_sections()", {
         expect_identical(res[[1L]]$children, c("pgSz", "titlePg", "docGrid"))
         expect_identical(res[[2L]]$children, c("pgSz", "docGrid"))
 
+        # a switched-off one is switched on
+        path <- local_docx_body(paste0(
+            "<w:p/>",
+            sub("<w:titlePg/>", "<w:titlePg w:val=\"0\"/>", last, fixed = TRUE)
+        ))
+        .docx_complete_sections(path, plain_first_page = TRUE)
+        titlePg <- xml2::xml_find_first(docx_xml(path), "//w:titlePg", ns)
+        expect_identical(xml2::xml_attr(titlePg, "w:val", ns), NA_character_)
+
         # a different first page of the reference stays as it is
         path <- local_docx_body(paste0("<w:p/>", last))
         .docx_complete_sections(path, plain_first_page = TRUE)

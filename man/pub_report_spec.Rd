@@ -58,8 +58,8 @@ or author).}
 
 \item{page}{A \code{\link[=pub_page]{pub_page()}} or \code{NULL}.}
 
-\item{plain_first_page}{\code{TRUE}: no header and footer on the first page (see Details),
-\code{FALSE} or \code{NULL}: the format's default, header and footer on every page.}
+\item{plain_first_page}{\code{TRUE}: no header and footer on the first page (see
+Details), \code{FALSE} (DOCX and PDF) or \code{NULL}: header and footer on every page.}
 
 \item{figure}{Device settings of figures (see Details) or \code{NULL}.}
 
@@ -233,7 +233,9 @@ that
 \item writes \verb{$header-includes$} (page orientation and caption labels);
 \item shows the title block only if \verb{$title-block$} is set;
 \item takes the header and footer lines from \verb{$header-left$} to \verb{$footer-right$} (an
-empty part also sets \verb{$footer-right-empty$} etc.).
+empty part also sets \verb{$footer-right-empty$} etc.) and shows the current section
+for the text \code{{section}} in them;
+\item leaves them out on the first page if \verb{$plain-first-page$} is set.
 }
 }
 }

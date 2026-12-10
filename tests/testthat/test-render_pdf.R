@@ -76,6 +76,20 @@ describe("pub_render(format = \"pdf\")", {
         expect_match(res$text[[1L]], paste0(trimws(left), "\\s+Page 1 / 1"))
     })
 
+    it("gives a long right header part half of the line via Typst", {
+        right <- strrep("Right part of the header ", 6L)
+        doc <- pub_doc("x", meta = list(header = c(left = "LEFT", right = right)))
+
+        path <- render(doc, "typst")
+        words <- pdftools::pdf_data(path)[[1L]]
+        left <- words[words$text == "LEFT", ]
+        right <- words[words$text == "Right", ][1L, ]
+
+        # the left part keeps its own column instead of being overprinted
+        expect_identical(left$y, right$y)
+        expect_gte(right$x, pdftools::pdf_pagesize(path)$width[[1L]] / 2)
+    })
+
     it("keeps headings and table captions on the page of the table via Typst", {
         # tables after texts of growing length: some captions fall on a page end
         filler <- "A sentence of filler text that takes up some room on the page."

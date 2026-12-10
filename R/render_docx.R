@@ -230,14 +230,18 @@
     invisible()
 }
 
-#' Give a section a different first page (`w:titlePg`) unless it has one
+#' Give a section a different first page (`w:titlePg`, also one switched off)
 #' @param sectPr a `w:sectPr` node, changed in place.
 #' @param ns namespaces of the document.
 #' @return `sectPr`, invisibly.
 #' @noRd
 .docx_set_title_page <- function(sectPr, ns) {
-    if (inherits(xml2::xml_find_first(sectPr, "w:titlePg", ns), "xml_missing")) {
+    titlePg <- xml2::xml_find_first(sectPr, "w:titlePg", ns)
+    if (inherits(titlePg, "xml_missing")) {
         .docx_add_sectPr_child(sectPr, "titlePg")
+    } else {
+        # removing a prefixed attribute needs `ns`
+        xml2::xml_set_attr(titlePg, "w:val", NULL, ns = ns)
     }
     invisible(sectPr)
 }

@@ -141,7 +141,9 @@
 #'   * writes `$header-includes$` (page orientation and caption labels);
 #'   * shows the title block only if `$title-block$` is set;
 #'   * takes the header and footer lines from `$header-left$` to `$footer-right$` (an
-#'     empty part also sets `$footer-right-empty$` etc.).
+#'     empty part also sets `$footer-right-empty$` etc.) and shows the current section
+#'     for the text `{section}` in them;
+#'   * leaves them out on the first page if `$plain-first-page$` is set.
 #'
 #' @param format Output format: `"html"`, `"docx"`, `"pdf"` or `"md"`.
 #' @param reference_docx Path of the reference document of DOCX reports, or `NULL`
@@ -159,8 +161,8 @@
 #' @param number_sections `TRUE`: number the sections.
 #' @param labels Named list of the caption words `table` and `figure`.
 #' @param page A [pub_page()] or `NULL`.
-#' @param plain_first_page `TRUE`: no header and footer on the first page (see Details),
-#'   `FALSE` or `NULL`: the format's default, header and footer on every page.
+#' @param plain_first_page `TRUE`: no header and footer on the first page (see
+#'   Details), `FALSE` (DOCX and PDF) or `NULL`: header and footer on every page.
 #' @param figure Device settings of figures (see Details) or `NULL`.
 #' @param placeholder_color Colour of placeholders (`"#rrggbb"`) or `NULL`.
 #' @param lock `TRUE`, `FALSE` or `NULL` (see Details).
