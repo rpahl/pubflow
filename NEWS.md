@@ -3,6 +3,8 @@
 * `{section}` in the header and footer lines of PDF reports also shows the
   unnumbered top-level sections after the first numbered one (e.g. an annex), with
   their title only, instead of keeping the last numbered section (#54).
+* DOCX reports leave `{section}` in header and footer lines out: the current
+  section is shown in PDF reports only (#56).
 
 # pubflow 0.0.0.9068
 

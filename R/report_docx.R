@@ -39,12 +39,7 @@
 #'
 #' * `{trace}` becomes the trace stamp (see [pub_trace_stamp()]) and line breaks become
 #'   spaces.
-#' * `{section}` becomes fields that Word fills in on each page with the number and the
-#'   title of the first paragraph of the style "Heading 1" on the page, else of the last
-#'   one before it, else of the first one after it (Word's `STYLEREF`). It stays empty
-#'   in a file without such a paragraph (no numbered top-level section, or a spec that
-#'   numbers none), where Word would show an error text. The number comes from the
-#'   list numbering of "Heading 1", as in pubflow's reference document.
+#' * `{section}` is left out: the current section is shown in PDF only.
 #' * The text takes the format of the first run in the bookmark that has one.
 #' * It goes into every header and footer of the file that has the bookmark. Settings of
 #'   the reference document (e.g. different first or even pages) are kept.
@@ -108,14 +103,8 @@ pub_pp_docx_header_footer <- function(header = NULL, footer = NULL) {
         )
         values <- .docx_bookmark_values(lines, doc$meta)
         if (length(values) > 0L) {
-            .docx_edit(path, \(dir) {
-                # Word's STYLEREF field shows an error text in a file without a
-                # paragraph of the style
-                if (!.docx_has_heading1(dir)) {
-                    values <- gsub("{section}", "", values, fixed = TRUE)
-                }
-                .docx_fill_bookmarks(dir, values)
-            })
+            values <- gsub("{section}", "", values, fixed = TRUE)
+            .docx_edit(path, \(dir) .docx_fill_bookmarks(dir, values))
         }
         invisible(path)
     }
@@ -251,35 +240,6 @@ pub_pp_docx_lock <- function() {
     values
 }
 
-#' Whether an unpacked DOCX file has a paragraph of the style "Heading 1"
-#'
-#' By the style's name: its id depends on the language of the reference document
-#' (e.g. "berschrift1" in German).
-#' @noRd
-.docx_has_heading1 <- function(dir) {
-    styles <- xml2::read_xml(file.path(dir, "word", "styles.xml"))
-    id <- xml2::xml_attr(
-        xml2::xml_find_first(
-            styles,
-            paste0(
-                "//w:style[@w:type = 'paragraph' and translate(w:name/@w:val, ",
-                "'HEADING', 'heading') = 'heading 1']"
-            ),
-            .w_ns
-        ),
-        "w:styleId",
-        ns = .w_ns
-    )
-    if (is.na(id)) {
-        return(FALSE)
-    }
-    xml <- xml2::read_xml(file.path(dir, "word", "document.xml"))
-    !inherits(
-        xml2::xml_find_first(xml, sprintf("//w:pStyle[@w:val = '%s']", id), .w_ns),
-        "xml_missing"
-    )
-}
-
 #' Set the text of bookmarks in the header and footer parts
 #'
 #' @param dir directory of the unpacked DOCX file.
@@ -321,10 +281,8 @@ pub_pp_docx_lock <- function() {
 
 #' Replace the runs of a bookmark by runs with `text`
 #'
-#' The new runs keep the run properties of the first old one. The bookmark must start
-#' and end in the same paragraph. `{section}` in `text` becomes the number and title of
-#' the current section: STYLEREF fields of the style "Heading 1", which Word fills in
-#' for each page.
+#' The new run keeps the run properties of the first old one. The bookmark must start
+#' and end in the same paragraph.
 #' @param xml a header or footer part (changed in place).
 #' @param name name of the bookmark.
 #' @param text `character(1)` new text.
@@ -356,66 +314,13 @@ pub_pp_docx_lock <- function() {
     )
     rPr <- xml2::xml_find_first(old, "descendant-or-self::w:r/w:rPr", .w_ns)
     rPr <- Find(\(x) !inherits(x, "xml_missing"), as.list(rPr))
-    runs <- list()
-    parts <- .split_section_token(text)
-    for (i in seq_along(parts)) {
-        if (i > 1L) {
-            runs <- c(
-                runs,
-                .docx_field_runs(" STYLEREF \"Heading 1\" \\n "),
-                list(.docx_text_run("\u2003")),
-                .docx_field_runs(" STYLEREF \"Heading 1\" ")
-            )
-        }
-        if (nzchar(parts[[i]]) || length(parts) == 1L) {
-            runs <- c(runs, list(.docx_text_run(parts[[i]])))
-        }
+    run <- xml2::xml_add_sibling(start, "w:r", .where = "after")
+    if (!is.null(rPr)) {
+        xml2::xml_add_child(run, rPr)
     }
-    Reduce(\(after, run) .docx_add_run(after, rPr, run), runs, start)
+    xml2::xml_set_attr(xml2::xml_add_child(run, "w:t", text), "xml:space", "preserve")
     xml2::xml_remove(old)
     TRUE
-}
-
-#' Add a run after a node: a copy of the run properties `rPr` (or `NULL`) and one child
-#' @param run `list(name, text, attrs)` of the child (`text` `NULL` for none, `attrs` a
-#'   named `character`).
-#' @return the new run.
-#' @noRd
-.docx_add_run <- function(after, rPr, run) {
-    node <- xml2::xml_add_sibling(after, "w:r", .where = "after")
-    if (!is.null(rPr)) {
-        xml2::xml_add_child(node, rPr)
-    }
-    child <- if (is.null(run$text)) {
-        xml2::xml_add_child(node, run$name)
-    } else {
-        xml2::xml_add_child(node, run$name, run$text)
-    }
-    for (attr in names(run$attrs)) {
-        xml2::xml_set_attr(child, attr, run$attrs[[attr]])
-    }
-    node
-}
-
-.docx_text_run <- function(text) {
-    list(name = "w:t", text = text, attrs = c(`xml:space` = "preserve"))
-}
-
-#' Runs of a complex field with an empty result, which Word fills in
-#' @noRd
-.docx_field_runs <- function(instruction) {
-    char <- \(type) list(name = "w:fldChar", attrs = c(`w:fldCharType` = type))
-    list(
-        char("begin"),
-        list(
-            name = "w:instrText",
-            text = instruction,
-            attrs = c(`xml:space` = "preserve")
-        ),
-        char("separate"),
-        list(name = "w:t"),
-        char("end")
-    )
 }
 
 
