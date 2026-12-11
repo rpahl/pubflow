@@ -382,7 +382,7 @@ outdated and run again:
 `# 6:                             <huxtable[5x3]>`\
 `# 7:                                <pub_doc[3]>`\
 `# --------------------------`\
-`# <ready> last run: 2026-12-11 10:19:36 (0.069 s)`\
+`# <ready> last run: 2026-12-11 13:04:05 (0.072 s)`\
 `# steps: 1 done, 6 outdated`
 
 ### One value per name

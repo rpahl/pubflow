@@ -1,5 +1,11 @@
 # Changelog
 
+## pubflow 0.0.0.9070
+
+- DOCX reports leave `{section}` in header and footer lines out: the
+  current section is shown in PDF reports only
+  ([\#56](https://github.com/rpahl/pubflow/issues/56)).
+
 ## pubflow 0.0.0.9069
 
 - `{section}` in the header and footer lines of PDF reports also shows

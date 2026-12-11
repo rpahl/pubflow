@@ -55,7 +55,7 @@ The document of the previous vignettes: a table and a figure of a linear
 model of the ozone concentration. Its header and footer lines have the
 tokens [trace](https://zachariahmclean.github.io/trace/), which becomes
 the trace stamp of the report, and `{section}`, which shows the current
-section.
+section in PDF (Word files leave it out).
 
 \
 [`library`](https://rdrr.io/r/base/library.html)`(`[`pipeflow`](https://rpahl.github.io/pipeflow/)`)`\
@@ -107,7 +107,7 @@ instead, where they are merged over the metadata of the document:
 `    meta ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``author ``=`` ``"Jane Doe"``, app ``=`` ``"ozone-app"``, version ``=`` ``"1.2.0"``)`\
 `)`\
 [`basename`](https://rdrr.io/r/base/basename.html)`(``file``)`\
-`# [1] "20261211T102011Z_ozone_in_new_york.docx"`
+`# [1] "20261211T130442Z_ozone_in_new_york.docx"`
 
 - The entries of `meta` win over those of the document, and `NULL`
   removes one.
@@ -394,8 +394,8 @@ finds both, so it lists everything that blocks a download
 
 The Word file of the example above shows the header and footer lines of
 the document, with [trace](https://zachariahmclean.github.io/trace/)
-expanded. They go into the header and footer part of the reference
-document. A look into the file shows them:
+expanded and `{section}` left out. They go into the header and footer
+part of the reference document. A look into the file shows them:
 
 \
 `docx_text`` ``<-`` ``function``(``file``, ``part``)`` ``{`\
@@ -406,9 +406,9 @@ document. A look into the file shows them:
 `    ``xml2``::`[`xml_text`](http://xml2.r-lib.org/reference/xml_text.md)`(``xml2``::`[`xml_find_all`](http://xml2.r-lib.org/reference/xml_find_all.md)`(``xml``, ``"//w:t"``)``)`\
 `}`\
 `docx_text``(``file``, ``"header1.xml"``)`\
-`# [1] "Ozone study" ""            ""            " "           ""`\
+`# [1] "Ozone study" ""            ""`\
 `docx_text``(``file``, ``"footer1.xml"``)`\
-`# [1] "Jane Doe at 11-Dec-2026 10:20:11 UTC (ozone-app v1.2.0)"`\
+`# [1] "Jane Doe at 11-Dec-2026 13:04:42 UTC (ozone-app v1.2.0)"`\
 `# [2] ""                                                       `\
 `# [3] "Page "                                                  `\
 `# [4] "1"                                                      `\

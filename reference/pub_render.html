@@ -11,7 +11,7 @@ front matter, table of contents, page, figure settings and post-processors."><me
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9069</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9070</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -160,13 +160,12 @@ directory <code>&lt;name&gt;_files</code> next to it (files of the same name the
 <code><a href="pub_doc.html">pub_doc()</a></code>):</p><ul><li><p><code>{trace}</code> in a line is replaced by a line that says who rendered the report and
 when, e.g. "Jane Doe at 07-Oct-2026 12:00:00 UTC (myapp v1.2.0)" (see
 <code><a href="pub_trace_stamp.html">pub_trace_stamp()</a></code>).</p></li>
-<li><p><code>{section}</code> shows the current top-level section, the first that starts on the
-page, else the last one before: its number and title, or in PDF only the title of
-an unnumbered one. Pages before the first numbered section (front matter, table
-of contents) show nothing. Word only follows the numbered sections and shows the
-first one on the pages before it (see <code><a href="pub_pp_docx.html">pub_pp_docx_header_footer()</a></code>). With
-xelatex, top-level sections must be LaTeX <code>\\section</code>s (pandoc's default, not
-<code>--top-level-division=chapter</code>).</p></li>
+<li><p><code>{section}</code> shows the current top-level section in PDF, the first that starts on
+the page, else the last one before: its number and title, or only the title of an
+unnumbered one. Pages before the first numbered section (front matter, table of
+contents) show nothing. With xelatex, top-level sections must be LaTeX
+<code>\\section</code>s (pandoc's default, not <code>--top-level-division=chapter</code>). In DOCX,
+<code>{section}</code> is left out.</p></li>
 <li><p>The footer gets "Page x / N" at the right unless the <code>footer</code> has a <code>right</code> part.</p></li>
 <li><p><code>pub_report_spec(plain_first_page = TRUE)</code> leaves out the header and footer on the
 first page, e.g. on a title page.</p></li>

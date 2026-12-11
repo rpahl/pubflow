@@ -70,13 +70,13 @@ p <- pipeflow::pip_new("air") |>
     pipeflow::pip_add("fit", \(data = ~data) stop("too few values")) |>
     pipeflow::pip_add("table", \(fit = ~fit) coef(fit))
 suppressWarnings(pipeflow::pip_run(p, on_error = "continue"))
-#> info [2026-12-11 10:19:23.819 UTC]: Starting run of pipeflow 'air'
-#> info [2026-12-11 10:19:23.819 UTC]: Step 1/3 data
-#> info [2026-12-11 10:19:23.820 UTC]: Step 2/3 fit
-#> error [2026-12-11 10:19:23.820 UTC]: too few values
-#> info [2026-12-11 10:19:23.821 UTC]: Step 3/3 table - skipping step, input 'fit' failed
-#> info [2026-12-11 10:19:23.821 UTC]: Finished in 0.002 s (1 done, 1 skipped, 1 failed)
-#> warn [2026-12-11 10:19:23.821 UTC]: Run of pipeline 'air' continued after 1 failed step:
+#> info [2026-12-11 13:03:52.742 UTC]: Starting run of pipeflow 'air'
+#> info [2026-12-11 13:03:52.742 UTC]: Step 1/3 data
+#> info [2026-12-11 13:03:52.743 UTC]: Step 2/3 fit
+#> error [2026-12-11 13:03:52.743 UTC]: too few values
+#> info [2026-12-11 13:03:52.744 UTC]: Step 3/3 table - skipping step, input 'fit' failed
+#> info [2026-12-11 13:03:52.744 UTC]: Finished in 0.002 s (1 done, 1 skipped, 1 failed)
+#> warn [2026-12-11 13:03:52.744 UTC]: Run of pipeline 'air' continued after 1 failed step:
 #>   'fit': too few values
 #> Steps not run because an input failed: 'table'
 
