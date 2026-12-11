@@ -279,7 +279,7 @@ pub_pp_docx_lock <- function() {
     TRUE
 }
 
-#' Replace the runs of a bookmark by runs with `text`
+#' Replace the runs of a bookmark by one run with `text`
 #'
 #' The new run keeps the run properties of the first old one. The bookmark must start
 #' and end in the same paragraph.

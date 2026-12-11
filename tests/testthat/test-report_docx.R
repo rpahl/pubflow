@@ -745,6 +745,17 @@ describe("pub_render(format = \"docx\") with the post-processors", {
         )
     })
 
+    it("leaves {section} out of the header", {
+        sectioned <- pub_doc(
+            pub_section("S", "x"),
+            meta = list(header = c(left = "Part {section}"))
+        )
+        header <- docx_xml(render(sectioned), "word/header1.xml")
+
+        expect_identical(count(header, "//w:instrText"), 0L)
+        expect_identical(xml2::xml_text(header), "Part ")
+    })
+
     it("writes a file that pandoc reads, with no extra declarations", {
         unlocked <- render(doc, lock = FALSE)
 

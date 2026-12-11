@@ -75,7 +75,7 @@ Quarto.
 The document of the previous vignettes: a table and a figure of a linear model
 of the ozone concentration. Its header and footer lines have the tokens
 `{trace}`, which becomes the trace stamp of the report, and `{section}`, which
-shows the current section.
+shows the current section in PDF (Word files leave it out).
 
 ```{r doc}
 library(pipeflow)
@@ -353,7 +353,7 @@ vapply(pub_problems(parts), \(x) x$message, character(1))
 ### Header, footer and locks
 
 The Word file of the example above shows the header and footer lines of the
-document, with `{trace}` expanded. They go into the header and footer part of
+document, with `{trace}` expanded and `{section}` left out. They go into the header and footer part of
 the reference document. A look into the file shows them:
 
 ```{r docx-text}
