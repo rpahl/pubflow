@@ -150,6 +150,18 @@
     if (is.null(x)) NULL else .latex_text(.one_line(x))
 }
 
+#' Split a header or footer line at its `{section}` tokens
+#'
+#' LaTeX writes the current section itself, so the text around the tokens is escaped
+#' separately and `\\pubflowsection` goes between the parts.
+#' @param x `character(1)` line.
+#' @return `character`: the texts before, between and after the tokens (empty ones
+#'   kept), one more than there are tokens.
+#' @noRd
+.split_section_token <- function(x) {
+    regmatches(x, gregexpr("{section}", x, fixed = TRUE), invert = TRUE)[[1L]]
+}
+
 #' fancyhdr lines for the header and footer of the document (`header`, `footer` in its
 #' metadata; `{trace}` expanded), escaped, and the caption labels
 #'

@@ -711,3 +711,16 @@ describe(".check_latex_math()", {
         }
     })
 })
+
+describe(".split_section_token()", {
+    it("splits a line at its {section} tokens, keeping empty parts", {
+        expect_identical(.split_section_token("abc"), "abc")
+        expect_identical(.split_section_token(""), "")
+        expect_identical(.split_section_token("{section}"), c("", ""))
+        expect_identical(
+            .split_section_token("a {section} b {section}"),
+            c("a ", " b ", "")
+        )
+        expect_identical(.split_section_token("{sec}tion"), "{sec}tion")
+    })
+})
