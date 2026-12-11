@@ -8,9 +8,9 @@
 //   `footer-right` (pandoc escapes them); "Page x / N" at the right of the
 //   footer unless `footer-right` is set (an empty one is passed as
 //   `footer-right-empty`, as pandoc treats an empty string as unset);
-//   `{section}` in them shows the current numbered level-1 heading (the
-//   first on the page, else the last before); none on the first page with
-//   the variable `plain-first-page`;
+//   `{section}` in them shows the current level-1 heading from the first
+//   numbered one on (the first on the page, else the last before); none on
+//   the first page with the variable `plain-first-page`;
 // - a header or footer line without a centre part gives the left part the
 //   width that the right part leaves (a long left part wraps only then);
 // - captions above tables, below images; a caption above stays on the page
@@ -74,18 +74,24 @@ $endif$
   }
 }
 
-// The current numbered level-1 heading with its number: the first on the
-// page, else the last one before
+// The current level-1 heading, with its number if it has one: the first on
+// the page, else the last one before. Only the headings from the first
+// numbered one on count, so the front matter and the outline show nothing.
 #let pubflow-section() = context {
   let page = here().page()
-  let numbered = query(heading.where(level: 1)).filter(it => it.numbering != none)
-  let current = numbered.find(it => it.location().page() == page)
+  // not the titles of outlines (contents, lists of figures or tables)
+  let headings = query(heading.where(level: 1, outlined: true))
+  let first = headings.position(it => it.numbering != none)
+  let body = if first == none { () } else { headings.slice(first) }
+  let current = body.find(it => it.location().page() == page)
   if current == none {
-    current = numbered.filter(it => it.location().page() < page).at(-1, default: none)
+    current = body.filter(it => it.location().page() < page).at(-1, default: none)
   }
   if current != none {
-    numbering(current.numbering, ..counter(heading).at(current.location()))
-    h(1em)
+    if current.numbering != none {
+      numbering(current.numbering, ..counter(heading).at(current.location()))
+      h(1em)
+    }
     current.body
   }
 }

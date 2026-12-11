@@ -117,12 +117,15 @@ describe("pub_render(format = \"pdf\")", {
         expect_false(any(grepl("Values \\d+$|Table part \\d+$", last)))
     })
 
-    it("shows the current numbered section for {section} via both engines", {
+    it("shows the current section for {section} via both engines", {
         filler <- paste(rep("Words that fill the page.", 450L), collapse = " ")
         sectioned <- pub_doc(
-            pub_section("Alpha", filler),
+            pub_section("Summary", "Summed up.", numbered = FALSE),
+            pub_section("Alpha", filler, page_break = TRUE),
             pub_section("Beta", "Short.", page_break = TRUE),
-            pub_section("Annex", "End.", numbered = FALSE),
+            pub_section("Annex", filler, numbered = FALSE, page_break = TRUE),
+            pub_pagebreak(),
+            pub_toc(what = "tables"),
             meta = list(header = c(left = "Report", right = "{section}")),
             front_matter = list("Cover.", pub_pagebreak())
         )
@@ -134,12 +137,25 @@ describe("pub_render(format = \"pdf\")", {
                 character(1)
             )
 
-            # the cover (no section yet), the TOC, two pages of Alpha, then Beta; the
-            # unnumbered annex doesn't change the section
-            expect_identical(first[[1L]], "Report", info = engine)
-            expect_match(first[[3L]], "^Report\\s+1\\s+Alpha$", info = engine)
-            expect_match(first[[4L]], "^Report\\s+1\\s+Alpha$", info = engine)
-            expect_match(first[[res$n]], "^Report\\s+2\\s+Beta$", info = engine)
+            summary <- grep("Summed up.", res$text, fixed = TRUE)
+            beta <- grep("Short.", res$text, fixed = TRUE)
+
+            # the cover, the TOC and the unnumbered summary (no numbered section
+            # yet), the pages of Alpha, Beta, then the pages of the unnumbered annex
+            # (its title without a number) and the list of tables, which isn't one
+            expect_identical(
+                unname(first[seq_len(summary)]),
+                rep("Report", summary),
+                info = engine
+            )
+            expect_match(
+                first[(summary + 1L):(beta - 1L)],
+                "^Report\\s+1\\s+Alpha$",
+                info = engine
+            )
+            expect_match(first[[beta]], "^Report\\s+2\\s+Beta$", info = engine)
+            expect_gte(res$n - beta, 2L)
+            expect_match(first[(beta + 1L):res$n], "^Report\\s+Annex$", info = engine)
         }
     })
 
@@ -153,18 +169,32 @@ describe("pub_render(format = \"pdf\")", {
                 landscape = TRUE
             ),
             pub_section("Gamma", "After."),
+            pub_section(
+                "Appendix",
+                pub_table(data.frame(b = 1:120), caption = "Long, too"),
+                landscape = TRUE,
+                numbered = FALSE
+            ),
             meta = list(header = c(left = "Report", right = "{section}"))
         )
         for (engine in c("xelatex", "typst")) {
             res <- pages(render(landscaped, engine))
+            gamma <- grep("After.", res$text, fixed = TRUE)
             wide <- which(res$landscape)
+            appendix <- wide[wide > gamma]
+            wide <- wide[wide < gamma]
 
             expect_gte(length(wide), 2L)
             for (i in wide) {
                 expect_match(res$text[[i]], "2\\s+Wide", info = engine)
                 expect_no_match(res$text[[i]], "1\\s+Alpha", info = engine)
             }
-            expect_match(res$text[[res$n]], "Report\\s+3\\s+Gamma", info = engine)
+            expect_match(res$text[[gamma]], "Report\\s+3\\s+Gamma", info = engine)
+            expect_gte(length(appendix), 2L)
+            for (i in appendix) {
+                expect_match(res$text[[i]], "Appendix", info = engine)
+                expect_no_match(res$text[[i]], "Gamma", info = engine)
+            }
         }
     })
 

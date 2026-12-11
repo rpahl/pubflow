@@ -352,7 +352,8 @@ pub_markdown <- function(
 #' Unnumbered" styles, levels beyond 5 the level-5 styles); pandoc numbers LaTeX and
 #' Typst headings unless they are `.unnumbered` (up to level 5); the Markdown target
 #' shows the number as text. A target of cross-references gets a bookmark around its
-#' text in Word and its id as label in LaTeX and Typst.
+#' text in Word and its id as label in LaTeX and Typst. An unnumbered top-level heading
+#' in LaTeX is followed by the mark of `{section}` (see `.latex_section_mark()`).
 #' @param x a `pub_section`.
 #' @param level `integer(1)` section level.
 #' @param number `integer` section number, `NULL` if unnumbered.
@@ -375,14 +376,22 @@ pub_markdown <- function(
             if (!is.null(target)) paste0("#", x$id),
             if (is.null(number)) ".unnumbered"
         )
-        return(paste(
+        heading <- paste(
             c(
                 strrep("#", min(level, .max_heading_level())),
                 text,
                 if (length(attrs) > 0L) sprintf("{%s}", paste(attrs, collapse = " "))
             ),
             collapse = " "
-        ))
+        )
+        if (ctx$target == "latex" && level == 1L && is.null(number)) {
+            mark <- sprintf(
+                "\\ifdefined\\pubflowsectionmark\\pubflowsectionmark{%s}\\fi",
+                .latex_text(.one_line(x$title))
+            )
+            heading <- paste0(heading, "\n\n", .md_raw_block(mark, "latex"))
+        }
+        return(heading)
     }
     number <- if (!is.null(number)) .section_number(number)
     paste(c(strrep("#", min(level, 6L)), number, text), collapse = " ")

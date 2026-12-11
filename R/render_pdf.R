@@ -158,11 +158,12 @@
 #' polyglossia have set theirs. `{section}` becomes `\\pubflowsection`: the first mark
 #' of the page in the e-TeX mark class `\\pubflow@sectionmarks` (the last one before
 #' if the page has none), which a numbered level-1 section inserts with its number and
-#' title. TeX sets these marks when it breaks the page, so they stay right where
-#' LaTeX's own mark classes (`\\FirstMark`) get lost: on landscape pages (lscape
-#' rotates the page into a box) and, in older LaTeX (TeX Live 2024), on pages that a
-#' longtable breaks. `\\sectionmark` keeps setting LaTeX's own marks (e.g.
-#' `\\rightmark` of a preamble).
+#' title, and `\\pubflowsectionmark` after an unnumbered heading (`.md_heading()`)
+#' once a numbered one was there, with its title. TeX sets these marks when it breaks
+#' the page, so they stay right where LaTeX's own mark classes (`\\FirstMark`) get
+#' lost: on landscape pages (lscape rotates the page into a box) and, in older LaTeX
+#' (TeX Live 2024), on pages that a longtable breaks. `\\sectionmark` keeps setting
+#' LaTeX's own marks (e.g. `\\rightmark` of a preamble).
 #' @param meta metadata of the document.
 #' @param labels `list(table, figure)` words of the captions.
 #' @noRd
@@ -214,6 +215,12 @@
             "\\renewcommand{\\sectionmark}[1]{\\pubflow@sectionmark{#1}",
             "\\ifnum\\c@secnumdepth>\\z@",
             "\\marks\\pubflow@sectionmarks{\\thesection\\quad\\unexpanded{#1}}\\fi}}"
+        ),
+        # written after an unnumbered top-level heading (.md_heading()); only once a
+        # numbered section was there, so the front matter shows nothing
+        paste0(
+            "\\newcommand{\\pubflowsectionmark}[1]{\\ifnum\\c@section>\\z@",
+            "\\marks\\pubflow@sectionmarks{\\unexpanded{#1}}\\nobreak\\fi}"
         ),
         "\\newcommand{\\pubflowsection}{\\firstmarks\\pubflow@sectionmarks}",
         "\\makeatother"
