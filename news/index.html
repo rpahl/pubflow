@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9068</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9069</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,11 @@
       <small>Source: <a href="https://github.com/rpahl/pubflow/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.0.0.9069" id="pubflow-0009069">pubflow 0.0.0.9069<a class="anchor" aria-label="anchor" href="#pubflow-0009069"></a></h2>
+<ul><li>
+<code>{section}</code> in the header and footer lines of PDF reports also shows the unnumbered top-level sections after the first numbered one (e.g. an annex), with their title only, instead of keeping the last numbered section (<a href="https://github.com/rpahl/pubflow/issues/54" class="external-link">#54</a>).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.0.9068" id="pubflow-0009068">pubflow 0.0.0.9068<a class="anchor" aria-label="anchor" href="#pubflow-0009068"></a></h2>
 <ul><li>Header and footer lines can show the current section: <code>{section}</code> becomes the number and title of the current numbered top-level section (in PDF via both engines and in Word), e.g. <code>header = c(right = "{section}")</code>.</li>

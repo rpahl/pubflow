@@ -153,11 +153,12 @@ DOCX and PDF files show the `header` and `footer` lines of the document
   v1.2.0)" (see
   [`pub_trace_stamp()`](https://rpahl.github.io/pubflow/reference/pub_trace_stamp.md)).
 
-- `{section}` shows the number and title of the current numbered
-  top-level section: the first that starts on the page, else the last
-  one before. Unnumbered sections don't change it, and pages before the
-  first numbered section show nothing (in Word, which looks for the
-  section itself, the first one; see
+- `{section}` shows the current top-level section, the first that starts
+  on the page, else the last one before: its number and title, or in PDF
+  only the title of an unnumbered one. Pages before the first numbered
+  section (front matter, table of contents) show nothing. Word only
+  follows the numbered sections and shows the first one on the pages
+  before it (see
   [`pub_pp_docx_header_footer()`](https://rpahl.github.io/pubflow/reference/pub_pp_docx.md)).
   With xelatex, top-level sections must be LaTeX `\\section`s (pandoc's
   default, not `--top-level-division=chapter`).

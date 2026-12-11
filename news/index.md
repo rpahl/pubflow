@@ -1,5 +1,12 @@
 # Changelog
 
+## pubflow 0.0.0.9069
+
+- `{section}` in the header and footer lines of PDF reports also shows
+  the unnumbered top-level sections after the first numbered one
+  (e.g. an annex), with their title only, instead of keeping the last
+  numbered section ([\#54](https://github.com/rpahl/pubflow/issues/54)).
+
 ## pubflow 0.0.0.9068
 
 - Header and footer lines can show the current section: `{section}`
