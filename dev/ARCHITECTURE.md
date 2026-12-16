@@ -123,7 +123,7 @@ flowchart TB
 | `render_html_text.R` | Markdown text → HTML | `.markdown_html()` |
 | `render_markdown.R` | Pandoc Markdown per target, Markdown files, pandoc calls | `pub_markdown()`, `.markdown_doc()`, `.md_item()`, `.render_md()`, `.run_pandoc()` |
 | `render_markdown_text.R` | Markdown text → Pandoc input, escaping | `.markdown_pandoc()`, `.pandoc_reader()` |
-| `crossref.R` | cross-references `@fig:`/`@tab:`/`@sec:` (D44, D62): targets, problems, per-target writers | `.ref_state()`, `.protect_refs()`, `.insert_refs()` |
+| `crossref.R` | cross-references `@fig:`/`@tab:`/`@sec:` (D44, D62) in texts and table footnotes (D64): targets, problems, per-target writers | `.ref_state()`, `.protect_refs()`, `.mark_table_refs()`, `.insert_refs()` |
 | `render_docx.R` | DOCX files: page setup, section breaks | `.render_docx()`, `.docx_complete_sections()` |
 | `render_pdf.R` | PDF via xelatex or typst | `.render_pdf()`, `.run_typst()`, `.check_latex_math()` |
 | `table_wml.R` | native Word tables | `.huxtable_to_wml()` |
@@ -557,7 +557,7 @@ escaped and LaTeX math checked by pandoc's math parser before TeX sees it
 placeholders protected as tokens) and `render_markdown_text.R` (text →
 Pandoc input per target).
 
-**Cross-references** (`crossref.R`, D44, D62): before a walk, `.ref_targets()`
+**Cross-references** (`crossref.R`, D44, D62, D64): before a walk, `.ref_targets()`
 collects the sections, tables and figures with an `id` (front matter and body)
 and whether they get a number; the text converters check each reference against
 them (`.ref_resolve()`; error in reports, warning in `pub_html()`/viewer).
@@ -567,6 +567,27 @@ engine references to the targets' labels (headings get theirs as a Pandoc
 replaces after the walk with the caption or section number the walk recorded
 (so forward references work). In DOCX a bookmark surrounds the caption's label
 and number or the heading's text, and the reference is a `REF` field to it.
+
+References in table footnotes (D64) bypass the text converters: the table
+writers put a marker holding the reference into the footnote cells
+(`.mark_table_refs()`) and replace it in their output with the converter's
+result in their own language (`.insert_table_refs()`,
+`.ref_converter(table = TRUE)`):
+
+```mermaid
+flowchart LR
+    F["footnote cell<br/>see @sec:dev"] --> M["marker<br/>(id in hex)"]
+    M --> W["writer escapes the cells<br/>(huxtable, WML)"]
+    W --> R{"converter"}
+    R -->|LaTeX / Typst| E["\\hyperref / #ref"]
+    R -->|DOCX| D["REF field runs,<br/>result marker"]
+    R -->|HTML / md| T["text marker"]
+    D --> I[".insert_refs()<br/>after the walk"]
+    T --> I
+```
+
+HTML resolves the markers after the table cache (D25), so cached table HTML
+serves any document.
 
 ### 6.6 Viewer (`ui_viewer.R`)
 
@@ -672,7 +693,7 @@ requirement.
 | New param type or attribute | `param.R` | `param_type()`, widget table in `ui_param_input.R`, `pub_params_table()` |
 | New widget | `ui_param_input.R` (`.widget_fun()`) | conversion in `.input_to_param()` (`ui_params_module.R`), JS if it needs messages |
 | New output type | `output.R` (`.output_type()`) | `.html_item()` and `.md_item()` (every target), `print` in `doc.R` |
-| Cross-reference syntax or a new target format | `crossref.R` | the ref converter in `.html_converters()`/`.pandoc_converters()`, the anchors in `.md_caption()`/`.md_figure()`/`table_latex.R` |
+| Cross-reference syntax or a new target format | `crossref.R` | the ref converter in `.html_converters()`/`.pandoc_converters()`, the table writers (`.html_table()`, `.md_table()`, `table_latex.R`, `table_wml.R`), the anchors in `.md_caption()`/`.md_figure()`/`table_latex.R` |
 | New metadata key | `.check_meta()` in `output.R` | the renderers that use it |
 | Table feature | `table.R` | all writers: HTML via `.display_huxtable()`, `table_wml.R`, `table_latex.R`, `.md_table_markdown()`; cross-format test |
 | Change how a node looks in DOCX/PDF | `render_markdown.R` (`.md_*`) | `inst/templates/*`, Markdown snapshots |

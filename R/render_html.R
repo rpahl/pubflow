@@ -602,7 +602,8 @@ pub_html <- function(
 #' huxtable puts the same `<style>` block before every table; its rules are in
 #' pubflow-doc.css instead. The caption is pubflow's (escaped; the table's `<caption>`,
 #' so assistive technologies announce it with the table); the cached HTML has no
-#' caption, because its number depends on the position in the document.
+#' caption, because its number depends on the position in the document, and has the
+#' references of the footnotes as markers, resolved (and checked) on every render.
 #' @param x a huxtable (a `pub_table`).
 #' @param meta the metadata of the item (`caption`, `font_size`).
 #' @param ctx the render context.
@@ -618,6 +619,7 @@ pub_html <- function(
             .cache_set(ctx$cache, key, html, is_file = FALSE)
         }
     }
+    html <- .insert_table_refs(html, .ref_converter(ctx$refs, "html", table = TRUE))
     caption <- meta[["caption"]]
     if (is.null(caption)) {
         return(html)
@@ -644,10 +646,11 @@ pub_html <- function(
 #' huxtable's HTML of the display table, without caption and style block
 #' @param x a huxtable (a `pub_table`).
 #' @param font_size font size in points or `NULL` (the table's own).
-#' @return `character(1)` HTML.
+#' @return `character(1)` HTML, with the markers of the references in footnotes
+#'   (`.mark_table_refs()`).
 #' @noRd
 .huxtable_html <- function(x, font_size) {
-    ht <- .display_huxtable(x)
+    ht <- .mark_table_refs(.display_huxtable(x), x)
     huxtable::caption(ht) <- NA
     ht <- .html_widths(ht)
     if (!is.null(font_size)) {

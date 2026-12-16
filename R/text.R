@@ -42,6 +42,8 @@
 #'   number (numbered, up to level 4), and the `id` must be unique in the document.
 #' * References in code, math, placeholders, links and image descriptions stay text, as
 #'   do `\@fig:x` and `a@fig:x`.
+#' * Besides texts, only the `footnotes` of [pub_table()] hold references; captions,
+#'   titles and the other table cells show them as they are.
 #' * A reference that can't be resolved is an error in [pub_render()] and
 #'   [pub_markdown()]. [pub_html()] and the viewer warn and mark it, so a draft still
 #'   displays.

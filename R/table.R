@@ -105,6 +105,15 @@
 #'   text), so later `digits` don't change it. Give all footnotes in one call, for the
 #'   final table: a table that has footnotes keeps them when it is finished again, but
 #'   after binding or subsetting the footnote lines become body rows.
+#'
+#'   A footnote may refer to a section, table or figure of the document with
+#'   `@sec:<id>`, `@tab:<id>` or `@fig:<id>`, as a text does (see "Cross-references"
+#'   in [pub_text()]), e.g. `"For details, see chapter @sec:deviations."`. The
+#'   footnote keeps the reference, and every rendered document shows the target's
+#'   number. Label and body cells never hold references. pubflow finds the footnotes
+#'   by the rows it recorded (see [pub_table_rows()]): give them in `footnotes`, not
+#'   with `huxtable::add_footnote()`, and finish the table again after adding rows,
+#'   binding or subsetting it; otherwise the references are shown as written.
 #' @param merge Character vector of column names whose consecutive equal body cells are
 #'   merged vertically.
 #' @param na `character(1)` text shown for missing values.

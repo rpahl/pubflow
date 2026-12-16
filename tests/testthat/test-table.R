@@ -189,6 +189,21 @@ describe("pub_table()", {
         expect_true(all(border(ht, "bottom")[4:6, ] == 0))
     })
 
+    it("keeps cross-references in footnotes as written, shared by equal texts", {
+        notes <- data.frame(
+            row = c(1, 2),
+            col = c("n", "slope"),
+            text = "See @sec:dev."
+        )
+
+        ht <- pub_table(df, footnotes = notes)
+
+        note <- "⁽¹⁾ See @sec:dev."
+        expect_identical(cell_text(ht)[4, 1], note)
+        expect_identical(cell_text(pub_strikeout(ht, 2))[4, 1], note)
+        expect_identical(cell_text(ht[c(1, 4), ])[2, 1], note)
+    })
+
     it("marks missing values with the `na` text", {
         notes <- data.frame(row = 2, col = "slope", text = "Not measured.")
 

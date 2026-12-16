@@ -619,6 +619,7 @@ pub_markdown <- function(
 #' @noRd
 .md_table <- function(x, meta, ctx) {
     caption <- meta[["caption"]]
+    refs <- .ref_converter(ctx$refs, ctx$target, table = TRUE)
     if (ctx$target == "latex") {
         latex <- .table_latex(
             x,
@@ -626,7 +627,8 @@ pub_markdown <- function(
             meta[["font_size"]],
             text_width = .md_text_width(ctx),
             unit_width = ctx$text_width[["portrait"]],
-            label = .ref_label(ctx, meta, "table")
+            label = .ref_label(ctx, meta, "table"),
+            refs = refs
         )
         return(.md_raw_block(latex, "latex"))
     }
@@ -635,7 +637,8 @@ pub_markdown <- function(
             x,
             caption,
             meta[["font_size"]],
-            label = .ref_label(ctx, meta, "table")
+            label = .ref_label(ctx, meta, "table"),
+            refs = refs
         )
         return(.md_raw_block(typst, "typst"))
     }
@@ -645,12 +648,13 @@ pub_markdown <- function(
         caption <- .md_caption("table", ctx$tables, caption, ctx, meta)
     }
     if (ctx$target == "md") {
-        return(c(caption, .md_table_markdown(x)))
+        return(c(caption, .md_table_markdown(x, refs)))
     }
     wml <- .huxtable_to_wml(
         x,
         font_size = meta[["font_size"]],
-        text_width = .md_text_width(ctx)
+        text_width = .md_text_width(ctx),
+        refs = refs
     )
     if (.md_locked(meta, ctx)) {
         sdt <- .md_locked_sdt("locked-table")
@@ -689,10 +693,11 @@ pub_markdown <- function(
 #' huxtable's Markdown of the display table, without caption; text cells escaped
 #' (huxtable writes them as they are), lines not wrapped
 #' @param x a huxtable.
+#' @param refs converter of the references in footnotes (`.ref_converter()`).
 #' @return `character(1)` Markdown table.
 #' @noRd
-.md_table_markdown <- function(x) {
-    ht <- .display_huxtable(x)
+.md_table_markdown <- function(x, refs) {
+    ht <- .mark_table_refs(.display_huxtable(x), x)
     huxtable::caption(ht) <- NA
     plain <- !huxtable::markdown(ht)
     for (j in seq_len(ncol(ht))) {
@@ -712,7 +717,7 @@ pub_markdown <- function(
             }
         }
     )
-    sub("\n+$", "", md)
+    .insert_table_refs(sub("\n+$", "", md), refs)
 }
 
 #' Numbered caption: Word gets a `SEQ` field with the number as its result (correct

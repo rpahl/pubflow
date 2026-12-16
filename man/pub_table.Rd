@@ -61,7 +61,16 @@ one number, and a note on a merged cell marks the cell shown. A marked body cell
 becomes text with the marker (its number formatted by \code{digits}, or the \code{na}
 text), so later \code{digits} don't change it. Give all footnotes in one call, for the
 final table: a table that has footnotes keeps them when it is finished again, but
-after binding or subsetting the footnote lines become body rows.}
+after binding or subsetting the footnote lines become body rows.
+
+A footnote may refer to a section, table or figure of the document with
+\verb{@sec:<id>}, \verb{@tab:<id>} or \verb{@fig:<id>}, as a text does (see "Cross-references"
+in \code{\link[=pub_text]{pub_text()}}), e.g. \code{"For details, see chapter @sec:deviations."}. The
+footnote keeps the reference, and every rendered document shows the target's
+number. Label and body cells never hold references. pubflow finds the footnotes
+by the rows it recorded (see \code{\link[=pub_table_rows]{pub_table_rows()}}): give them in \code{footnotes}, not
+with \code{huxtable::add_footnote()}, and finish the table again after adding rows,
+binding or subsetting it; otherwise the references are shown as written.}
 
 \item{merge}{Character vector of column names whose consecutive equal body cells are
 merged vertically.}

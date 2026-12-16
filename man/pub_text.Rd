@@ -53,6 +53,8 @@ fields.
 number (numbered, up to level 4), and the \code{id} must be unique in the document.
 \item References in code, math, placeholders, links and image descriptions stay text, as
 do \verb{\\@fig:x} and \code{a@fig:x}.
+\item Besides texts, only the \code{footnotes} of \code{\link[=pub_table]{pub_table()}} hold references; captions,
+titles and the other table cells show them as they are.
 \item A reference that can't be resolved is an error in \code{\link[=pub_render]{pub_render()}} and
 \code{\link[=pub_markdown]{pub_markdown()}}. \code{\link[=pub_html]{pub_html()}} and the viewer warn and mark it, so a draft still
 displays.

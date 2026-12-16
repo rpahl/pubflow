@@ -37,17 +37,22 @@
 #' @param font_size font size (pt) for all cells, or `NULL` (the table's).
 #' @param text_width width of the text area in twips (1/20 pt; A4 with 2.5 cm margins:
 #'   16 cm = 9071), for tables with widths.
+#' @param refs converter of the references in footnotes (`.ref_converter()`) or `NULL`
+#'   (they stay text).
 #' @return `character(1)` `<w:tbl>` element (prefix `w`, namespace declared by the
 #'   document).
 #' @noRd
-.huxtable_to_wml <- function(ht, font_size = NULL, text_width = 9071L) {
+.huxtable_to_wml <- function(ht, font_size = NULL, text_width = 9071L, refs = NULL) {
     if (!is.null(font_size)) {
         huxtable::font_size(ht) <- font_size
     }
     text <- .format_cells(ht)
     props <- .wml_props(ht)
     widths <- .wml_widths(ht, text_width)
-    content <- .wml_contents(text, props)
+    if (!is.null(refs)) {
+        text <- .mark_table_refs(text, ht)
+    }
+    content <- .wml_ref_fields(.wml_contents(text, props), props, refs)
     spans <- .wml_spans(ht)
     header <- cumprod(unname(huxtable::header_rows(ht))) == 1L
     rows <- .wml_rows(spans, props, content, widths, header)
@@ -290,6 +295,21 @@
     }
     dim(res) <- dim(text)
     res
+}
+
+#' References of footnotes (`.mark_table_refs()`) as `REF` fields, whose runs get the
+#' run properties of their cell
+#' @param content character matrix of `<w:p>` elements with markers.
+#' @param props cell properties from `.wml_props()`.
+#' @param refs converter of the references (`.ref_converter()`) or `NULL`.
+#' @noRd
+.wml_ref_fields <- function(content, props, refs) {
+    content <- .insert_table_refs(content, refs)
+    mark <- .wml_rpr_mark()
+    for (k in which(grepl(mark, content, fixed = TRUE))) {
+        content[[k]] <- gsub(mark, .wml_rpr(props, k), content[[k]], fixed = TRUE)
+    }
+    content
 }
 
 #' Run properties of every cell, or of cell `k` with extra formatting

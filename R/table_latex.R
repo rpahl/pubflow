@@ -23,6 +23,8 @@
 #' @param unit_width width (pt) of LaTeX's `\textwidth`: the portrait text width, which
 #'   pdflscape keeps on landscape pages.
 #' @param label `\label` of a captioned table (target of cross-references) or `NULL`.
+#' @param refs converter of the references in footnotes (`.ref_converter()`) or `NULL`
+#'   (they stay text).
 #' @return `character(1)` LaTeX.
 #' @noRd
 .table_latex <- function(
@@ -31,10 +33,14 @@
     font_size,
     text_width,
     unit_width,
-    label = NULL
+    label = NULL,
+    refs = NULL
 ) {
     ht <- .pdf_huxtable(x, font_size)
     ht <- .latex_widths(ht, text_width, unit_width)
+    if (!is.null(refs)) {
+        ht <- .mark_table_refs(ht, x)
+    }
     ht <- .unmerge_rows(.escape_cells(ht, .latex_text))
     # huxtable's top and bottom are the other way round in wrapping cells (\parbox[b]
     # for top); merged cells (\multirow) are right
@@ -53,12 +59,13 @@
     }
     # huxtable sets \tabcolsep for the rest of the document, and a longtable counts as a
     # table even without caption
-    paste0(
+    latex <- paste0(
         "\\begingroup\n",
         if (is.null(caption)) "\\def\\LTcaptype{none}\n",
         huxtable::to_latex(ht),
         "\n\\endgroup"
     )
+    .insert_table_refs(latex, refs)
 }
 
 #' Merged body cells of a LaTeX table as their first row
@@ -113,16 +120,21 @@
 #' @param caption `character(1)` caption or `NULL`.
 #' @param font_size font size (pt) for all cells, or `NULL` (the table's).
 #' @param label label of a captioned table (target of cross-references) or `NULL`.
+#' @param refs converter of the references in footnotes (`.ref_converter()`) or `NULL`
+#'   (they stay text).
 #' @return `character(1)` Typst.
 #' @noRd
-.table_typst <- function(x, caption, font_size, label = NULL) {
+.table_typst <- function(x, caption, font_size, label = NULL, refs = NULL) {
     ht <- .pdf_huxtable(x, font_size)
     if (!is.null(label)) {
         huxtable::label(ht) <- label
     }
     huxtable::col_width(ht) <- .typst_widths(huxtable::col_width(ht))
+    if (!is.null(refs)) {
+        ht <- .mark_table_refs(ht, x)
+    }
     ht <- .typst_markdown_cells(.escape_cells(ht, .typst_text))
-    typst <- huxtable::to_typst(ht)
+    typst <- .insert_table_refs(huxtable::to_typst(ht), refs)
     if (is.null(caption)) {
         return(paste("#[", "#set figure(numbering: none)", typst, "]", sep = "\n"))
     }
