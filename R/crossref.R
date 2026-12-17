@@ -222,12 +222,12 @@
         nodes[, 1L] == nodes[, 3L] &
         nodes[, 1L] <= length(lines)
     nodes <- nodes[keep, , drop = FALSE]
+    tokenize <- \(match) .tokenize(match, .ref_pattern(), "ref", store, convert)
     for (i in unique(nodes[, 1L])) {
-        lines[[i]] <- .protect_ref_line(
+        lines[[i]] <- .replace_refs(
             lines[[i]],
             nodes[nodes[, 1L] == i, c(2L, 4L), drop = FALSE],
-            store,
-            convert
+            tokenize
         )
     }
     # strsplit() drops the last newline
@@ -244,41 +244,46 @@
     sprintf("@(%s):", paste(.ref_prefixes(), collapse = "|"))
 }
 
-#' Replace the references in text nodes of a line by tokens
+#' Replace the references in the text nodes of a line
 #'
 #' A reference after a backslash or a letter, digit, `_` or `@` (`\@fig:x`,
 #' `a@fig:x`) is text.
-#' @param line `character(1)` a line of Markdown.
+#' @param line `character(1)` a line of Markdown or the text of a table cell.
 #' @param nodes integer matrix of the text nodes on the line: first and last byte
 #'   column.
-#' @param store the token store of the conversion.
-#' @param convert `function(match)`.
-#' @return `line` with tokens.
+#' @param replace `function(match)` giving the replacement of a reference.
+#' @param unescape `TRUE`: drop the backslash before an escaped reference (literal
+#'   text, where no Markdown reader drops it).
+#' @return `line` with the replacements.
 #' @noRd
-.protect_ref_line <- function(line, nodes, store, convert) {
+.replace_refs <- function(line, nodes, replace, unescape = FALSE) {
     matches <- gregexpr(.ref_pattern(), line, perl = TRUE, useBytes = TRUE)[[1L]]
     bytes <- charToRaw(line)
     for (k in rev(seq_along(matches[matches > 0L]))) {
         first <- matches[[k]]
         last <- first + attr(matches, "match.length")[[k]] - 1L
         node <- which(first >= nodes[, 1L] & last <= nodes[, 2L])
-        before <- rawToChar(bytes[seq_len(first - 1L)])
-        Encoding(before) <- "UTF-8"
-        if (
-            length(node) == 0L ||
-                .is_escaped(bytes, nodes[node[[1L]], 1L], first) ||
-                grepl("[\\p{L}\\p{N}_@]$", before, perl = TRUE)
-        ) {
+        if (length(node) == 0L) {
             next
         }
-        token <- .tokenize(
-            rawToChar(bytes[first:last]),
-            .ref_pattern(),
-            "ref",
-            store,
-            convert
+        if (.is_escaped(bytes, nodes[node[[1L]], 1L], first)) {
+            if (unescape) {
+                bytes <- bytes[-(first - 1L)]
+            }
+            next
+        }
+        before <- rawToChar(bytes[seq_len(first - 1L)])
+        Encoding(before) <- "UTF-8"
+        # \z: `$` also matches before a final newline (a footnote "See\n@sec:x")
+        if (grepl("[\\p{L}\\p{N}_@]\\z", before, perl = TRUE)) {
+            next
+        }
+        match <- rawToChar(bytes[first:last])
+        bytes <- c(
+            bytes[seq_len(first - 1L)],
+            charToRaw(replace(match)),
+            bytes[-seq_len(last)]
         )
-        bytes <- c(bytes[seq_len(first - 1L)], charToRaw(token), bytes[-seq_len(last)])
     }
     res <- rawToChar(bytes)
     Encoding(res) <- "UTF-8"
@@ -317,42 +322,136 @@
     list(id = id, type = type)
 }
 
-#' Converter of references for `.protect_markdown()`
+#' Converter of references for `.protect_markdown()` and table footnotes
+#'
+#' In texts, the replacement is Markdown; in a table it is in the writer's own
+#' language (`.insert_table_refs()`): raw LaTeX or Typst, the WML of a field inside a
+#' run, an unresolved reference escaped as text of the table.
 #' @param state the cross-reference state.
 #' @param target `"html"`, `"docx"`, `"latex"`, `"typst"` or `"md"`.
+#' @param table `TRUE`: the replacement goes into a table written by its writer.
 #' @return `function(match)` giving the replacement of a reference.
 #' @noRd
-.ref_converter <- function(state, target) {
+.ref_converter <- function(state, target, table = FALSE) {
     function(match) {
         ref <- .ref_resolve(match, state)
         if (is.null(ref)) {
-            return(switch(
-                target,
-                html = sprintf(
+            if (target == "html") {
+                return(sprintf(
                     "<span class=\"pubflow-ref-unresolved\">%s</span>",
                     .esc(match)
-                ),
-                .escape_inline(match)
-            ))
+                ))
+            }
+            escape <- switch(
+                if (table) target else "md",
+                latex = .latex_text,
+                typst = .typst_text,
+                docx = .xml_text,
+                .escape_inline
+            )
+            return(escape(match))
         }
         kind <- .ref_types()[[ref$type]]
-        switch(
+        engine <- switch(
             target,
-            latex = .md_raw_inline(
-                sprintf("\\hyperref[%s]{%s\\ref*{%s}}", ref$id, kind$latex, ref$id),
-                "latex"
-            ),
-            typst = .md_raw_inline(
-                sprintf("#ref(<%s>%s);", ref$id, kind$typst),
-                "typst"
-            ),
-            .ref_marker(ref$id)
+            latex = sprintf("\\hyperref[%s]{%s\\ref*{%s}}", ref$id, kind$latex, ref$id),
+            typst = sprintf("#ref(<%s>%s);", ref$id, kind$typst)
         )
+        if (!is.null(engine)) {
+            return(if (table) engine else .md_raw_inline(engine, target))
+        }
+        if (table && target == "docx") {
+            return(.wml_ref_field(state$targets[[ref$id]]$index, ref$id, !kind$label))
+        }
+        .ref_marker(ref$id)
     }
 }
 
-.ref_marker <- function(id) {
-    paste0(.token_mark(), "pubflow-ref:", id, .token_mark())
+#' Marker of a reference, replaced after the walk by `.insert_refs()`
+#' @param kind `"ref"`, or `"wref"` for the result of a field in a Word table (plain
+#'   text).
+#' @noRd
+.ref_marker <- function(id, kind = "ref") {
+    paste0(.token_mark(), "pubflow-", kind, ":", id, .token_mark())
+}
+
+
+# --------------------
+# References in tables
+# --------------------
+#' Replace the references in the footnotes of a table by markers
+#'
+#' Only the footnote rows recorded by `pub_table()` (after binding or subsetting they
+#' are body rows) hold references; a reference in a label or body cell stays text. A
+#' reference is found by the escape and word-boundary rule of texts, without Markdown
+#' parsing. In literal cells the backslash of an escaped reference is dropped, as in
+#' texts; in Markdown cells the writer's Markdown reader drops it, and struck-out
+#' footnotes keep their text because `pub_strikeout()` escapes the `@`. The marker
+#' holds the reference itself (its id in hex: letters and digits pass every writer's
+#' escaping), so a writer's output (e.g. cached table HTML) stays independent of the
+#' document, and `.insert_table_refs()` resolves the markers in it.
+#' @param cells a huxtable or the character matrix of its cell texts.
+#' @param x the table whose footnote rows count (`cells` itself if a huxtable).
+#' @return `cells` with markers.
+#' @noRd
+.mark_table_refs <- function(cells, x = cells) {
+    roles <- .recorded_roles(x)
+    if (is.null(roles) || roles$nNotes == 0L) {
+        return(cells)
+    }
+    notes <- matrix(FALSE, nrow(x), ncol(x))
+    notes[.table_rows(x, roles$nNotes)$footnote, ] <- TRUE
+    isMarkdown <- huxtable::markdown(x)
+    if (is.matrix(cells)) {
+        cells[notes] <- .mark_refs(cells[notes], isMarkdown[notes])
+        return(cells)
+    }
+    for (j in which(colSums(notes) > 0L)) {
+        rows <- notes[, j]
+        cells[[j]][rows] <- .mark_refs(cells[[j]][rows], isMarkdown[rows, j])
+    }
+    cells
+}
+
+.mark_refs <- function(text, isMarkdown) {
+    hits <- which(grepl(.ref_prefix_pattern(), text, perl = TRUE))
+    text[hits] <- mapply(
+        \(cell, md) {
+            whole <- matrix(c(1L, nchar(cell, type = "bytes")), 1L)
+            .replace_refs(cell, whole, .table_ref_marker, unescape = !md)
+        },
+        text[hits],
+        isMarkdown[hits],
+        USE.NAMES = FALSE
+    )
+    text
+}
+
+.table_ref_marker <- function(match) {
+    hex <- paste(as.character(charToRaw(match)), collapse = "")
+    paste0(.token_mark(), "ref", hex, .token_mark())
+}
+
+#' Replace the markers of `.mark_table_refs()` by the converter's output
+#' @param text `character` output of a table writer (attributes are kept).
+#' @param convert `function(match)` (`.ref_converter(table = TRUE)`), or `NULL` if
+#'   the writer marked nothing.
+#' @return `text` with the references.
+#' @noRd
+.insert_table_refs <- function(text, convert) {
+    mark <- .token_mark()
+    if (is.null(convert) || !any(grepl(mark, text, fixed = TRUE))) {
+        return(text)
+    }
+    pattern <- paste0(mark, "ref([0-9a-f]+)", mark)
+    markers <- unique(unlist(regmatches(text, gregexpr(pattern, text, perl = TRUE))))
+    for (marker in markers) {
+        hex <- sub(pattern, "\\1", marker, perl = TRUE)
+        bytes <- substring(hex, seq(1L, nchar(hex), 2L), seq(2L, nchar(hex), 2L))
+        match <- rawToChar(as.raw(strtoi(bytes, 16L)))
+        text <- gsub(marker, convert(match), text, fixed = TRUE)
+    }
+    text
 }
 
 
@@ -364,7 +463,8 @@
 #' A table or figure reference shows the label and number ("Table 2"), a section
 #' reference the number ("3.5"). HTML: a link to the target; DOCX: a `REF` field to the
 #' bookmark of the caption's label and number or of the heading, with the words as its
-#' result (`.ref_field()`); md: the text.
+#' result (`.ref_field()`), or, in a Word table, the words as the result of the field
+#' that the table writer wrote (`.wml_ref_field()`); md: the text.
 #' @param text `character` HTML or Markdown with markers.
 #' @param state the cross-reference state.
 #' @param target `"html"`, `"docx"` or `"md"`.
@@ -373,26 +473,31 @@
 #' @noRd
 .insert_refs <- function(text, state, target, prefix = NULL) {
     mark <- .token_mark()
-    pattern <- paste0(mark, "pubflow-ref:([^", mark, "]+)", mark)
+    pattern <- paste0(mark, "pubflow-(w?ref):([^", mark, "]+)", mark)
     markers <- unique(unlist(regmatches(text, gregexpr(pattern, text, perl = TRUE))))
     for (marker in markers) {
-        id <- sub(pattern, "\\1", marker, perl = TRUE)
+        parts <- regmatches(marker, regexec(pattern, marker, perl = TRUE))[[1L]]
+        id <- parts[[3L]]
         item <- state$targets[[id]]
         hasLabel <- .ref_types()[[item$type]]$label
         words <- paste(
             c(if (hasLabel) state$labels[[item$type]], state$numbers[[id]]),
             collapse = " "
         )
-        ref <- switch(
-            target,
-            html = sprintf(
-                "<a class=\"pubflow-ref\" href=\"#%s\">%s</a>",
-                .html_item_id(prefix, item$type, id),
-                .esc(words)
-            ),
-            docx = .ref_field(item$index, words, number_only = !hasLabel),
-            .escape_literal(words)
-        )
+        ref <- if (parts[[2L]] == "wref") {
+            .xml_text(words)
+        } else {
+            switch(
+                target,
+                html = sprintf(
+                    "<a class=\"pubflow-ref\" href=\"#%s\">%s</a>",
+                    .html_item_id(prefix, item$type, id),
+                    .esc(words)
+                ),
+                docx = .ref_field(item$index, words, number_only = !hasLabel),
+                .escape_literal(words)
+            )
+        }
         text <- gsub(marker, ref, text, fixed = TRUE)
     }
     text
@@ -410,24 +515,56 @@
 #' @return `character(1)` Markdown.
 #' @noRd
 .ref_field <- function(index, words, number_only = FALSE) {
+    paste0(
+        .md_raw_inline(.ref_field_start(index, number_only), "openxml"),
+        .escape_literal(words),
+        .md_raw_inline(.ref_field_end(), "openxml")
+    )
+}
+
+#' Runs of a `REF` field before its result: begin, instruction, separate
+#' @noRd
+.ref_field_start <- function(index, number_only) {
     instr <- sprintf(
         " REF %s%s \\h \\* MERGEFORMAT ",
         .ref_bookmark(index),
         if (number_only) " \\w" else ""
     )
     paste0(
-        .md_raw_inline(
-            paste0(
-                "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r>",
-                "<w:instrText xml:space=\"preserve\">",
-                .esc(instr),
-                "</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
-            ),
-            "openxml"
-        ),
-        .escape_literal(words),
-        .md_raw_inline("<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>", "openxml")
+        "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r>",
+        "<w:instrText xml:space=\"preserve\">",
+        .esc(instr),
+        "</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
     )
+}
+
+.ref_field_end <- function() {
+    "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"
+}
+
+#' `REF` field in the text of a run of a Word table
+#'
+#' Ends the run, writes the field's runs and starts a run for the text after it. The
+#' result run and the new run get the run properties of the cell: the writer replaces
+#' `.wml_rpr_mark()` by them. The result is a marker that `.insert_refs()` replaces by
+#' the words after the walk.
+#' @return `character(1)` WML for inside `<w:t>`.
+#' @noRd
+.wml_ref_field <- function(index, id, number_only) {
+    run <- paste0("<w:r>", .wml_rpr_mark(), "<w:t xml:space=\"preserve\">")
+    paste0(
+        "</w:t></w:r>",
+        .ref_field_start(index, number_only),
+        run,
+        .ref_marker(id, "wref"),
+        "</w:t></w:r>",
+        .ref_field_end(),
+        run
+    )
+}
+
+.wml_rpr_mark <- function() {
+    paste0(.token_mark(), "pubflow-rpr", .token_mark())
 }
 
 #' HTML element id of an item with a metadata id: `<prefix>-<type>-<id>`

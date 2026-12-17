@@ -317,6 +317,162 @@ describe("references in texts", {
 })
 
 
+# --------------------
+# References in tables
+# --------------------
+
+describe(".mark_table_refs()", {
+    ht <- pub_table(
+        data.frame(a = c("@sec:s", "x"), b = 1:2),
+        labels = c(b = "@sec:s"),
+        footnotes = data.frame(
+            row = c(NA, 1L, 2L),
+            col = c("a", "a", "b"),
+            text = c(
+                "See @sec:s, @tab:my_t-2 and @fig:f.",
+                "\\@sec:s a@sec:s user@fig:f @eq:e",
+                "See @sec:s, @tab:my_t-2 and @fig:f."
+            )
+        )
+    )
+    angle <- function(match) sprintf("<%s>", match)
+    cells <- function(x) unname(unlist(lapply(seq_len(ncol(x)), \(j) x[[j]])))
+
+    it("replaces the references in footnotes by markers that survive escaping", {
+        marked <- .mark_table_refs(.display_huxtable(ht), ht)
+        rows <- pub_table_rows(ht)$footnote
+
+        expect_false(any(grepl("@sec:s, ", marked[[1L]][rows], fixed = TRUE)))
+        for (escape in list(.latex_text, .typst_text, .xml_text, .escape_inline)) {
+            text <- .insert_table_refs(escape(marked[[1L]][rows[[1L]]]), angle)
+            expect_match(text, "<@sec:s>", fixed = TRUE)
+            expect_match(text, "<@tab:my_t-2>", fixed = TRUE)
+            expect_match(text, "<@fig:f>", fixed = TRUE)
+        }
+    })
+
+    it("leaves labels, body cells and escaped or attached references alone", {
+        marked <- .mark_table_refs(.display_huxtable(ht), ht)
+        rows <- pub_table_rows(ht)$footnote
+
+        expect_identical(
+            cells(marked[-rows, ]),
+            cells(.display_huxtable(ht)[-rows, ])
+        )
+        expect_identical(
+            marked[[1L]][rows[[2L]]],
+            "⁽²⁾ @sec:s a@sec:s user@fig:f @eq:e"
+        )
+    })
+
+    it("leaves struck-out footnotes and those of bound or subset tables alone", {
+        row <- pub_table_rows(ht)$footnote[[1L]]
+        struck <- pub_strikeout(ht, row, 1L)
+        bound <- rbind(ht, ht)
+
+        expect_identical(.mark_table_refs(struck)[[1L]][row], struck[[1L]][row])
+        expect_identical(.mark_table_refs(bound)[[1L]], bound[[1L]])
+    })
+
+    it("marks references in Markdown footnotes, keeping escaped ones as they are", {
+        rows <- pub_table_rows(ht)$footnote
+        md <- huxtable::set_markdown(ht, rows, 1L, TRUE)
+        md[[1L]][rows[[2L]]] <- "*See* @sec:s, not \\@sec:s."
+        marked <- .insert_table_refs(.mark_table_refs(md)[[1L]][rows], angle)
+
+        expect_match(marked[[1L]], "<@sec:s>, <@tab:my_t-2> and <@fig:f>", fixed = TRUE)
+        expect_identical(marked[[2L]], "*See* <@sec:s>, not \\@sec:s.")
+    })
+
+    it("finds a reference at the start of a line", {
+        notes <- pub_table(data.frame(a = 1), footnotes = c(a = "See\n@sec:s."))
+        row <- pub_table_rows(notes)$footnote
+        marked <- .mark_table_refs(.display_huxtable(notes), notes)
+
+        expect_match(
+            .insert_table_refs(marked[[1L]][row], angle),
+            "See\n<@sec:s>.",
+            fixed = TRUE
+        )
+    })
+
+    it("marks the cell texts of a matrix by the footnote rows of the table", {
+        text <- .format_cells(ht)
+        marked <- .mark_table_refs(text, ht)
+
+        expect_identical(dim(marked), dim(text))
+        expect_identical(
+            .insert_table_refs(marked, angle)[[pub_table_rows(ht)$footnote[[1L]], 1L]],
+            "⁽¹⁾ See <@sec:s>, <@tab:my_t-2> and <@fig:f>."
+        )
+    })
+})
+
+describe(".ref_converter() for tables", {
+    state <- .ref_state(
+        NULL,
+        list(
+            pub_section("S", id = "s", on_empty = "keep"),
+            .new_item("figure", pub_figure(recorded_plot(), caption = "F", id = "f"))
+        ),
+        list(table = "Table", figure = "Figure")
+    )
+
+    it("gives raw engine references in LaTeX and Typst", {
+        expect_identical(
+            .ref_converter(state, "latex", table = TRUE)("@fig:f"),
+            "\\hyperref[f]{\\figurename~\\ref*{f}}"
+        )
+        expect_identical(
+            .ref_converter(state, "typst", table = TRUE)("@sec:s"),
+            "#ref(<s>, supplement: none);"
+        )
+        for (target in c("html", "md")) {
+            convert <- .ref_converter(state, target, table = TRUE)
+            expect_identical(convert("@fig:f"), .ref_marker("f"))
+        }
+    })
+
+    it("gives a REF field with a marker as result in DOCX", {
+        field <- .ref_converter(state, "docx", table = TRUE)("@sec:s")
+
+        expect_match(field, "^</w:t></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/>")
+        expect_match(
+            field,
+            " REF _Ref_pubflow_1 \\w \\h \\* MERGEFORMAT ",
+            fixed = TRUE
+        )
+        expect_match(field, .ref_marker("s", "wref"), fixed = TRUE)
+        # the walk gives the number, which becomes the field's result as plain text
+        state$numbers[["s"]] <- "1"
+        expect_identical(
+            .insert_refs(field, state, "docx"),
+            gsub(.ref_marker("s", "wref"), "1", field, fixed = TRUE)
+        )
+    })
+
+    it("escapes an unresolved reference as text of the writer", {
+        expect_identical(
+            .ref_converter(state, "latex", table = TRUE)("@tab:no_t"),
+            "@tab:no\\_t"
+        )
+        expect_identical(
+            .ref_converter(state, "typst", table = TRUE)("@tab:x"),
+            "\\@tab:x"
+        )
+        expect_identical(
+            .ref_converter(state, "docx", table = TRUE)("@tab:x"),
+            "@tab:x"
+        )
+        expect_identical(
+            .ref_converter(state, "md", table = TRUE)("@tab:x"),
+            "\\@tab:x"
+        )
+        expect_length(state$problems, 4L)
+    })
+})
+
+
 # -------
 # Writers
 # -------
@@ -798,5 +954,189 @@ describe("section references in documents", {
 
         expect_match(pdf_text(path), "See chapter 2.2 and Figure 1.", fixed = TRUE)
         expect_match(pdf_text(path), "Also 2.2[1].", fixed = TRUE)
+    })
+})
+
+describe("references in table footnotes", {
+    resolved <- "See chapter 2.2, Table 2 and Figure 1."
+    results <- function(note = "See chapter @sec:dev, @tab:other and @fig:trend.") {
+        pub_table(
+            data.frame(a = 1:2, b = c("x", "@sec:dev")),
+            caption = "Results",
+            footnotes = c(a = note, b = "Not \\@sec:dev nor a@sec:dev.")
+        )
+    }
+    make_doc <- function(table = results()) {
+        pub_doc(
+            pub_section("Intro", pub_text("Intro"), table),
+            pub_section(
+                "Study",
+                pub_section("Data", pub_text("Data")),
+                pub_section(
+                    "Deviations",
+                    pub_set_meta(pub_table(data.frame(z = 1), "Other"), id = "other"),
+                    pub_figure(
+                        recorded_plot(),
+                        caption = "Trend",
+                        id = "trend",
+                        width = 2,
+                        height = 2
+                    ),
+                    id = "dev"
+                )
+            ),
+            pub_section("Annex", pub_text("x"), numbered = FALSE, id = "annex")
+        )
+    }
+    doc <- make_doc()
+    pdf_text <- function(path) {
+        gsub("\\s+", " ", paste(pdftools::pdf_text(path), collapse = " "))
+    }
+
+    it("link forward to their targets in HTML, also from cached table HTML", {
+        cache <- pub_cache()
+        links <- paste0(
+            "See chapter <a class=\"pubflow-ref\" href=\"#pubflow-section-dev\">",
+            "2.2</a>, <a class=\"pubflow-ref\" href=\"#pubflow-table-other\">",
+            "Table 2</a> and <a class=\"pubflow-ref\" href=\"#pubflow-figure-trend\">",
+            "Figure 1</a>."
+        )
+
+        first <- as.character(pub_html(doc, cache = cache, math = "none"))
+        second <- as.character(pub_html(doc, cache = cache, math = "none"))
+
+        expect_match(first, links, fixed = TRUE)
+        expect_identical(second, first)
+        expect_match(first, "Not @sec:dev nor a@sec:dev.", fixed = TRUE)
+        expect_match(first, "<td[^>]*>@sec:dev</td>")
+        # the same table in a document without the target: a problem on every render
+        alone <- pub_doc(results())
+        for (i in 1:2) {
+            expect_warning(
+                html <- as.character(pub_html(alone, cache = cache, math = "none")),
+                "`@sec:dev`: no section, table or figure has the id 'dev'.",
+                fixed = TRUE
+            )
+            expect_match(
+                html,
+                "<span class=\"pubflow-ref-unresolved\">@sec:dev</span>",
+                fixed = TRUE
+            )
+        }
+    })
+
+    it("show the numbers in Markdown and shift with the sections", {
+        md <- pub_markdown(doc, "md", withr::local_tempdir())
+        expect_match(md, paste("⁽¹⁾", resolved), fixed = TRUE)
+        expect_match(md, "Not \\@sec:dev nor a\\@sec:dev.", fixed = TRUE)
+
+        doc$children <- c(list(pub_section("New", pub_text("x"))), doc$children)
+        md <- pub_markdown(doc, "md", withr::local_tempdir())
+        expect_match(md, "See chapter 3.2, Table 2 and Figure 1.", fixed = TRUE)
+    })
+
+    it("are errors in reports and marked with a warning by pub_html()", {
+        bad <- make_doc(results("@sec:nope, @fig:dev and @sec:annex."))
+        problems <- c(
+            "no section, table or figure has the id 'nope'",
+            "'dev' is a section",
+            "the section 'annex' is unnumbered"
+        )
+
+        cnd <- expect_error(
+            pub_markdown(bad, "md", withr::local_tempdir()),
+            class = "pubflow_render_error"
+        )
+        for (problem in problems) {
+            expect_match(conditionMessage(cnd), problem, fixed = TRUE)
+        }
+        expect_warning(
+            html <- as.character(pub_html(bad, math = "none")),
+            "'dev' is a section",
+            class = "pubflow_render_warning"
+        )
+        expect_match(
+            html,
+            "<span class=\"pubflow-ref-unresolved\">@fig:dev</span>",
+            fixed = TRUE
+        )
+    })
+
+    it("are REF fields with the cell's formatting in DOCX", {
+        skip_if_no_pandoc()
+        table <- results()
+        table <- huxtable::set_bold(table, pub_table_rows(table)$footnote[[1L]], 1L)
+
+        path <- pub_render(
+            make_doc(table),
+            "docx",
+            file = withr::local_tempfile(fileext = ".docx")
+        )
+        xml <- docx_xml(path)
+
+        expect_identical(docx_bad_parts(path), character())
+        refs <- docx_ref_fields(xml)
+        expect_identical(
+            refs$instr,
+            c(
+                " REF _Ref_pubflow_1 \\w \\h \\* MERGEFORMAT ",
+                " REF _Ref_pubflow_2 \\h \\* MERGEFORMAT ",
+                " REF _Ref_pubflow_3 \\h \\* MERGEFORMAT "
+            )
+        )
+        expect_identical(refs$result, c("2.2", "Table 2", "Figure 1"))
+        expect_identical(refs$bold, rep(TRUE, 3L))
+        ns <- xml2::xml_ns(xml)
+        cell <- xml2::xml_find_first(xml, "//w:tc[contains(., 'See chapter')]", ns)
+        text <- xml2::xml_text(xml2::xml_find_all(cell, ".//w:t", ns))
+        expect_identical(paste(text, collapse = ""), paste("⁽¹⁾", resolved))
+    })
+
+    it("are resolved in Markdown footnotes", {
+        table <- results("**See** chapter @sec:dev, not \\@sec:dev.")
+        table <- huxtable::set_markdown(table, pub_table_rows(table)$footnote, 1L, TRUE)
+        doc <- make_doc(table)
+
+        html <- as.character(pub_html(doc, math = "none"))
+        md <- pub_markdown(doc, "md", withr::local_tempdir())
+
+        expect_match(
+            html,
+            paste0(
+                "<strong>See</strong> chapter <a class=\"pubflow-ref\" ",
+                "href=\"#pubflow-section-dev\">2.2</a>, not @sec:dev."
+            ),
+            fixed = TRUE
+        )
+        expect_match(md, "**See** chapter 2.2, not \\@sec:dev.", fixed = TRUE)
+        skip_if_no_pandoc()
+        path <- pub_render(doc, "docx", file = withr::local_tempfile(fileext = ".docx"))
+        expect_identical(docx_bad_parts(path), character())
+        expect_identical(docx_ref_fields(docx_xml(path))$result, "2.2")
+    })
+
+    it("are resolved by LaTeX", {
+        skip_if_not_installed("pdftools")
+        skip_if_no_pdf_engine("xelatex")
+
+        path <- pub_render(doc, "pdf", file = withr::local_tempfile(fileext = ".pdf"))
+
+        expect_match(pdf_text(path), resolved, fixed = TRUE)
+        expect_match(pdf_text(path), "Not @sec:dev nor a@sec:dev.", fixed = TRUE)
+    })
+
+    it("are resolved by Typst", {
+        skip_if_not_installed("pdftools")
+        skip_if_no_pdf_engine("typst")
+
+        path <- pub_render(
+            doc,
+            "pdf",
+            file = withr::local_tempfile(fileext = ".pdf"),
+            pdf_engine = "typst"
+        )
+
+        expect_match(pdf_text(path), resolved, fixed = TRUE)
+        expect_match(pdf_text(path), "Not @sec:dev nor a@sec:dev.", fixed = TRUE)
     })
 })

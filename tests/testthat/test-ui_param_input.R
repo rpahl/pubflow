@@ -659,6 +659,8 @@ describe("UI snapshots", {
     # without the reset button: shiny < 1.12 renders actionButton() labels differently
     opts <- .module_options()
     table <- .params_table(params, shiny::NS("params"), opts)
+    # shinyWidgets >= 0.9.2 adds its own marker classes to the input containers
+    dropWidgetClasses <- \(lines) gsub(" sw-[a-z-]+-input", "", lines)
 
     for (bs in c("3", "5")) {
         it(sprintf("renders the parameter table with Bootstrap %s", bs), {
@@ -666,7 +668,10 @@ describe("UI snapshots", {
             rendered <- render_page(table, bootstrap = bs)
 
             expect_match(bootstrap_version(rendered), paste0("^", bs, "\\."))
-            expect_snapshot(cat(as.character(rendered$html)))
+            expect_snapshot(
+                cat(as.character(rendered$html)),
+                transform = dropWidgetClasses
+            )
         })
     }
 })
