@@ -10,13 +10,13 @@ Source:
 [`DESCRIPTION`](https://github.com/rpahl/pubflow/blob/main/DESCRIPTION)
 
 Pahl R (2026). *pubflow: Publish 'pipeflow' Pipelines: Parameter UIs,
-Result Viewers and Reports*. R package version 0.0.0.9070,
+Result Viewers and Reports*. R package version 0.0.0.9071,
 <https://rpahl.github.io/pubflow/>.
 
 @Manual{,\
   title = {pubflow: Publish 'pipeflow' Pipelines: Parameter UIs, Result Viewers and Reports},\
   author = {Roman Pahl},\
   year = {2026},\
-  note = {R package version 0.0.0.9070},\
+  note = {R package version 0.0.0.9071},\
   url = {https://rpahl.github.io/pubflow/},\
 }

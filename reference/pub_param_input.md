@@ -160,7 +160,7 @@ trans <- choice_param(
     ui_widget = "radio"
 )
 pub_param_input(trans, "trans")
-#> <div class="form-group shiny-input-container shiny-input-radiogroup shiny-input-container-inline">
+#> <div class="form-group shiny-input-container shiny-input-radiogroup shiny-input-container-inline sw-radio-group-buttons-input">
 #>   <label class="control-label" id="trans-label" for="trans">Scale</label>
 #>   <br/>
 #>   <div id="trans" class="radio-group-buttons">
@@ -238,7 +238,7 @@ pub_param_input(picks, "picks")
 
 points <- param(TRUE, label = "Show points", description = "Plot the data")
 pub_param_input(points, "points", tooltip = TRUE)
-#> <div class="form-group shiny-input-container pubflow-tooltip" data-bs-container="body" data-bs-delay="{&quot;show&quot;:1500,&quot;hide&quot;:100}" data-bs-toggle="tooltip" data-bs-trigger="hover" data-container="body" data-delay="{&quot;show&quot;:1500,&quot;hide&quot;:100}" data-pubflow-tooltip-autohide-ms="7000" data-toggle="tooltip" data-trigger="hover" title="Plot the data">
+#> <div class="form-group shiny-input-container sw-pretty-switch-input pubflow-tooltip" data-bs-container="body" data-bs-delay="{&quot;show&quot;:1500,&quot;hide&quot;:100}" data-bs-toggle="tooltip" data-bs-trigger="hover" data-container="body" data-delay="{&quot;show&quot;:1500,&quot;hide&quot;:100}" data-pubflow-tooltip-autohide-ms="7000" data-toggle="tooltip" data-trigger="hover" title="Plot the data">
 #>   <div class="pretty p-default p-switch">
 #>     <input id="points" type="checkbox" checked="checked"/>
 #>     <div class="state">

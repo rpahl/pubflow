@@ -534,7 +534,9 @@ numbers stay right when someone moves a figure in Word and updates the
 fields. The word before the number (“Table”, “Figure”) comes from the
 `labels` of the report spec (see
 [`?pub_report_spec`](https://rpahl.github.io/pubflow/reference/pub_report_spec.md)).
-Only texts contain references; captions, titles and table cells show
+Texts and the `footnotes` of
+[`pub_table()`](https://rpahl.github.io/pubflow/reference/pub_table.md)
+contain references; captions, titles and the other table cells show
 `@fig:x` as it is. Text in code, math, placeholders and links is left
 alone, as are `\@fig:x` and `a@fig:x`.
 
@@ -544,7 +546,39 @@ the ids of all sections, tables and figures), and `@sec:methods` in a
 text stands for its number only, such as “3.5”, so the text says what it
 is: “see chapter @sec:methods”. The section needs a number in every
 format: it and its parents are numbered, and it is no deeper than level
-4. In Word the reference is a field that shows the heading’s number.
+4. In Word the reference is a field that shows the heading’s number. A
+table footnote can point to a section the same way, so its number stays
+right when chapters are added:
+
+\
+`notes`` ``<-`` `[`pub_table`](https://rpahl.github.io/pubflow/reference/pub_table.md)`(`\
+`    `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``site ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"A"``, ``"B"``)``, n ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``12``, ``9``)``)``,`\
+`    caption ``=`` ``"Samples"``,`\
+`    footnotes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``n ``=`` ``"Excluded samples: see chapter @sec:deviations."``)`\
+`)`\
+`show_doc``(`\
+`    `[`pub_section`](https://rpahl.github.io/pubflow/reference/pub_doc.md)`(``"Results"``, ``notes``)``,`\
+`    `[`pub_section`](https://rpahl.github.io/pubflow/reference/pub_doc.md)`(``"Deviations"``, `[`pub_text`](https://rpahl.github.io/pubflow/reference/pub_text.md)`(``"None."``)``, id ``=`` ``"deviations"``)`\
+`)`
+
+- [1 Results](#pubflow-sec-1)
+- [2 Deviations](#pubflow-section-deviations)
+
+## 1 Results
+
+| site | n⁽¹⁾ |
+|----|---:|
+| A | 12.0000 |
+| B | 9.0000 |
+| ⁽¹⁾ Excluded samples: see chapter [2](#pubflow-section-deviations). |  |
+
+Table 1: Samples {#tab:crossref-footnote .table .huxtable
+quarto-disable-processing="true"
+style="margin-left: auto; margin-right: auto;   break-inside: avoid; page-break-inside: avoid;"}
+
+## 2 Deviations
+
+None.
 
 A reference that can’t be resolved (unknown id, missing caption,
 unnumbered section, a duplicate id) is an error when you write a report

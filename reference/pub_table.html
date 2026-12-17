@@ -9,7 +9,7 @@ finishes an existing huxtable."><meta property="og:image" content="https://rpahl
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9070</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9071</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -129,7 +129,15 @@ one number, and a note on a merged cell marks the cell shown. A marked body cell
 becomes text with the marker (its number formatted by <code>digits</code>, or the <code>na</code>
 text), so later <code>digits</code> don't change it. Give all footnotes in one call, for the
 final table: a table that has footnotes keeps them when it is finished again, but
-after binding or subsetting the footnote lines become body rows.</p></dd>
+after binding or subsetting the footnote lines become body rows.</p>
+<p>A footnote may refer to a section, table or figure of the document with
+<code>@sec:&lt;id&gt;</code>, <code>@tab:&lt;id&gt;</code> or <code>@fig:&lt;id&gt;</code>, as a text does (see "Cross-references"
+in <code><a href="pub_text.html">pub_text()</a></code>), e.g. <code>"For details, see chapter @sec:deviations."</code>. The
+footnote keeps the reference, and every rendered document shows the target's
+number. Label and body cells never hold references. pubflow finds the footnotes
+by the rows it recorded (see <code><a href="pub_table_rows.html">pub_table_rows()</a></code>): give them in <code>footnotes</code>, not
+with <code><a href="https://hughjonesd.github.io/huxtable/reference/add_footnote.html" class="external-link">huxtable::add_footnote()</a></code>, and finish the table again after adding rows,
+binding or subsetting it; otherwise the references are shown as written.</p></dd>
 
 
 <dt id="arg-merge">merge<a class="anchor" aria-label="anchor" href="#arg-merge"></a></dt>

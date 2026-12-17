@@ -11,7 +11,7 @@ builder checks in the same way."><meta property="og:image" content="https://rpah
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9070</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9071</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,6 +104,8 @@ fields.</p><ul><li><p>The figure or table needs a caption (only captions are num
 number (numbered, up to level 4), and the <code>id</code> must be unique in the document.</p></li>
 <li><p>References in code, math, placeholders, links and image descriptions stay text, as
 do <code>\@fig:x</code> and <code>a@fig:x</code>.</p></li>
+<li><p>Besides texts, only the <code>footnotes</code> of <code><a href="pub_table.html">pub_table()</a></code> hold references; captions,
+titles and the other table cells show them as they are.</p></li>
 <li><p>A reference that can't be resolved is an error in <code><a href="pub_render.html">pub_render()</a></code> and
 <code><a href="pub_markdown.html">pub_markdown()</a></code>. <code><a href="pub_html.html">pub_html()</a></code> and the viewer warn and mark it, so a draft still
 displays.</p></li>

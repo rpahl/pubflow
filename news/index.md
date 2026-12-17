@@ -1,5 +1,18 @@
 # Changelog
 
+## pubflow 0.0.0.9071
+
+- Table footnotes can refer to sections, tables and figures:
+  `@sec:<id>`, `@tab:<id>` and `@fig:<id>` in the `footnotes` of
+  [`pub_table()`](https://rpahl.github.io/pubflow/reference/pub_table.md)
+  work as in texts,
+  e.g. `footnotes = c(n = "See chapter `[`@sec`](https://github.com/sec)`:deviations.")`
+  shows the section’s number in every format and stays right when
+  sections are added (part of
+  [\#34](https://github.com/rpahl/pubflow/issues/34)). An existing
+  footnote that contains such a word (e.g. `@sec:intro`) now becomes a
+  reference; write `\@sec:intro` to keep it as text.
+
 ## pubflow 0.0.0.9070
 
 - DOCX reports leave `{section}` in header and footer lines out: the

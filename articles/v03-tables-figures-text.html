@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pubflow</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9070</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9071</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,7 +74,7 @@
 
 
 
-<link href="v03-tables-figures-text_files/pubflow-doc-0.0.0.9070/pubflow-doc.css" rel="stylesheet">
+<link href="v03-tables-figures-text_files/pubflow-doc-0.0.0.9071/pubflow-doc.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script><div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Tables, figures and text</h1>
@@ -742,10 +742,11 @@ references, in HTML links, and the numbering is the engine’s own. So the
 numbers stay right when someone moves a figure in Word and updates the
 fields. The word before the number (“Table”, “Figure”) comes from the
 <code>labels</code> of the report spec (see
-<code><a href="../reference/pub_report_spec.html">?pub_report_spec</a></code>). Only texts contain references; captions,
-titles and table cells show <code>@fig:x</code> as it is. Text in code,
-math, placeholders and links is left alone, as are <code>\@fig:x</code>
-and <code>a@fig:x</code>.</p>
+<code><a href="../reference/pub_report_spec.html">?pub_report_spec</a></code>). Texts and the <code>footnotes</code> of
+<code><a href="../reference/pub_table.html">pub_table()</a></code> contain references; captions, titles and the
+other table cells show <code>@fig:x</code> as it is. Text in code, math,
+placeholders and links is left alone, as are <code>\@fig:x</code> and
+<code>a@fig:x</code>.</p>
 <p>A text can also refer to a section:
 <code>pub_section("Methods", ..., id = "methods")</code> gets an id
 (unique among the ids of all sections, tables and figures), and
@@ -753,14 +754,66 @@ and <code>a@fig:x</code>.</p>
 “3.5”, so the text says what it is: “see chapter <span class="citation">@sec:methods</span>”. The section needs a number in
 every format: it and its parents are numbered, and it is no deeper than
 level 4. In Word the reference is a field that shows the heading’s
-number.</p>
+number. A table footnote can point to a section the same way, so its
+number stays right when chapters are added:</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">notes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pub_table.html">pub_table</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>site <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">9</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    caption <span class="op">=</span> <span class="st">"Samples"</span>,</span>
+<span>    footnotes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>n <span class="op">=</span> <span class="st">"Excluded samples: see chapter @sec:deviations."</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">show_doc</span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="../reference/pub_doc.html">pub_section</a></span><span class="op">(</span><span class="st">"Results"</span>, <span class="va">notes</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="../reference/pub_doc.html">pub_section</a></span><span class="op">(</span><span class="st">"Deviations"</span>, <span class="fu"><a href="../reference/pub_text.html">pub_text</a></span><span class="op">(</span><span class="st">"None."</span><span class="op">)</span>, id <span class="op">=</span> <span class="st">"deviations"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<div style="border: 1px solid #ccc; border-radius: 4px; padding: 0 1em;"><div class="pubflow-doc">
+<nav class="pubflow-toc"><ul>
+<li>
+<a href="#pubflow-sec-1"><span class="pubflow-section-number">1</span> Results</a>
+</li>
+<li>
+<a href="#pubflow-section-deviations"><span class="pubflow-section-number">2</span> Deviations</a>
+</li>
+</ul></nav><section class="pubflow-section pubflow-level-1"><h2 data-toc-skip id="pubflow-sec-1">
+<span class="pubflow-section-number">1</span> Results<a class="anchor" aria-label="anchor" href="#pubflow-sec-1"></a>
+</h2>
+<div class="pubflow-item pubflow-table">
+<table class="table huxtable" data-quarto-disable-processing="true" style="margin-left: auto; margin-right: auto;   break-inside: avoid; page-break-inside: avoid;" id="tab:crossref-footnote">
+<caption>Table 1: Samples</caption>
+<col>
+<col>
+<thead><tr>
+<th class="huxtable-cell huxtable-header" style="border-style: solid solid solid solid; border-width: 0.8pt 0pt 0.4pt 0pt;         font-size: 9pt;">site</th>
+<th class="huxtable-cell huxtable-header" style="text-align: right;  border-style: solid solid solid solid; border-width: 0.8pt 0pt 0.4pt 0pt;         font-size: 9pt;">n⁽¹⁾</th>
+</tr></thead>
+<tbody>
+<tr>
+<td class="huxtable-cell" style="border-style: solid solid solid solid; border-width: 0.4pt 0pt 0pt 0pt;         font-size: 9pt;">A</td>
+<td class="huxtable-cell" style="text-align: right;  border-style: solid solid solid solid; border-width: 0.4pt 0pt 0pt 0pt;         font-size: 9pt;">12.0000</td>
+</tr>
+<tr>
+<td class="huxtable-cell" style="border-style: solid solid solid solid; border-width: 0pt 0pt 0.8pt 0pt;         font-size: 9pt;">B</td>
+<td class="huxtable-cell" style="text-align: right;  border-style: solid solid solid solid; border-width: 0pt 0pt 0.8pt 0pt;         font-size: 9pt;">9.0000</td>
+</tr>
+<tr><td class="huxtable-cell" colspan="2" style="border-style: solid solid solid solid; border-width: 0.8pt 0pt 0pt 0pt;         font-size: 9pt;">⁽¹⁾ Excluded samples: see chapter <a class="pubflow-ref" href="#pubflow-section-deviations">2</a>.</td></tr>
+</tbody>
+</table>
+</div>
+</section><section class="pubflow-section pubflow-level-1"><h2 data-toc-skip id="pubflow-section-deviations">
+<span class="pubflow-section-number">2</span> Deviations<a class="anchor" aria-label="anchor" href="#pubflow-section-deviations"></a>
+</h2>
+<div class="pubflow-item pubflow-text">
+<p>None.</p>
+</div>
+</section>
+</div></div>
 <p>A reference that can’t be resolved (unknown id, missing caption,
 unnumbered section, a duplicate id) is an error when you write a report
 with <code><a href="../reference/pub_render.html">pub_render()</a></code>, listing all problems, so that a broken
 reference never goes unnoticed. <code><a href="../reference/pub_html.html">pub_html()</a></code> and the viewer
 only warn and show the reference as marked text, so that a draft still
 displays:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">broken</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pub_text.html">pub_text</a></span><span class="op">(</span><span class="st">"See @fig:missing."</span><span class="op">)</span></span>
 <span><span class="va">html</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pub_html.html">pub_html</a></span><span class="op">(</span><span class="fu"><a href="../reference/pub_doc.html">pub_doc</a></span><span class="op">(</span><span class="va">broken</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co"># Warning: Can't resolve the cross-references of the document.</span></span>

@@ -70,6 +70,11 @@ fields.
 - References in code, math, placeholders, links and image descriptions
   stay text, as do `\@fig:x` and `a@fig:x`.
 
+- Besides texts, only the `footnotes` of
+  [`pub_table()`](https://rpahl.github.io/pubflow/reference/pub_table.md)
+  hold references; captions, titles and the other table cells show them
+  as they are.
+
 - A reference that can't be resolved is an error in
   [`pub_render()`](https://rpahl.github.io/pubflow/reference/pub_render.md)
   and

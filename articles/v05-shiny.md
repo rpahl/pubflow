@@ -522,7 +522,7 @@ the results of another session:
 
 \
 `task`` ``<-`` `[`ExtendedTask`](https://rdrr.io/pkg/shiny/man/ExtendedTask.html)`$``new``(``function``(``pip``, ``report``, ``revision``)`` ``{`\
-`    ``mirai``::``mirai``(`\
+`    ``mirai``::`[`mirai`](https://mirai.r-lib.org/reference/mirai.html)`(`\
 `        ``{`\
 `            `[`library`](https://rdrr.io/r/base/library.html)`(`[`pubflow`](https://rpahl.github.io/pubflow/)`)`` ``# the params need pubflow's methods`\
 `            ``pipeflow``::`[`pip_run`](https://rpahl.github.io/pipeflow/reference/pip_run.html)`(`\

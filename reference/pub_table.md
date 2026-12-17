@@ -90,6 +90,20 @@ pub_table(
   finished again, but after binding or subsetting the footnote lines
   become body rows.
 
+  A footnote may refer to a section, table or figure of the document
+  with `@sec:<id>`, `@tab:<id>` or `@fig:<id>`, as a text does (see
+  "Cross-references" in
+  [`pub_text()`](https://rpahl.github.io/pubflow/reference/pub_text.md)),
+  e.g. `"For details, see chapter @sec:deviations."`. The footnote keeps
+  the reference, and every rendered document shows the target's number.
+  Label and body cells never hold references. pubflow finds the
+  footnotes by the rows it recorded (see
+  [`pub_table_rows()`](https://rpahl.github.io/pubflow/reference/pub_table_rows.md)):
+  give them in `footnotes`, not with
+  [`huxtable::add_footnote()`](https://hughjonesd.github.io/huxtable/reference/add_footnote.html),
+  and finish the table again after adding rows, binding or subsetting
+  it; otherwise the references are shown as written.
+
 - merge:
 
   Character vector of column names whose consecutive equal body cells
