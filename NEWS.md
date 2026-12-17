@@ -1,4 +1,4 @@
-# pubflow (development version)
+# pubflow 0.0.0.9071
 
 * Table footnotes can refer to sections, tables and figures: `@sec:<id>`,
   `@tab:<id>` and `@fig:<id>` in the `footnotes` of `pub_table()` work as in
