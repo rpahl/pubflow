@@ -374,6 +374,28 @@ describe(".mark_table_refs()", {
         expect_identical(.mark_table_refs(bound)[[1L]], bound[[1L]])
     })
 
+    it("marks references in Markdown footnotes, keeping escaped ones as they are", {
+        rows <- pub_table_rows(ht)$footnote
+        md <- huxtable::set_markdown(ht, rows, 1L, TRUE)
+        md[[1L]][rows[[2L]]] <- "*See* @sec:s, not \\@sec:s."
+        marked <- .insert_table_refs(.mark_table_refs(md)[[1L]][rows], angle)
+
+        expect_match(marked[[1L]], "<@sec:s>, <@tab:my_t-2> and <@fig:f>", fixed = TRUE)
+        expect_identical(marked[[2L]], "*See* <@sec:s>, not \\@sec:s.")
+    })
+
+    it("finds a reference at the start of a line", {
+        notes <- pub_table(data.frame(a = 1), footnotes = c(a = "See\n@sec:s."))
+        row <- pub_table_rows(notes)$footnote
+        marked <- .mark_table_refs(.display_huxtable(notes), notes)
+
+        expect_match(
+            .insert_table_refs(marked[[1L]][row], angle),
+            "See\n<@sec:s>.",
+            fixed = TRUE
+        )
+    })
+
     it("marks the cell texts of a matrix by the footnote rows of the table", {
         text <- .format_cells(ht)
         marked <- .mark_table_refs(text, ht)
@@ -1068,6 +1090,29 @@ describe("references in table footnotes", {
         cell <- xml2::xml_find_first(xml, "//w:tc[contains(., 'See chapter')]", ns)
         text <- xml2::xml_text(xml2::xml_find_all(cell, ".//w:t", ns))
         expect_identical(paste(text, collapse = ""), paste("⁽¹⁾", resolved))
+    })
+
+    it("are resolved in Markdown footnotes", {
+        table <- results("**See** chapter @sec:dev, not \\@sec:dev.")
+        table <- huxtable::set_markdown(table, pub_table_rows(table)$footnote, 1L, TRUE)
+        doc <- make_doc(table)
+
+        html <- as.character(pub_html(doc, math = "none"))
+        md <- pub_markdown(doc, "md", withr::local_tempdir())
+
+        expect_match(
+            html,
+            paste0(
+                "<strong>See</strong> chapter <a class=\"pubflow-ref\" ",
+                "href=\"#pubflow-section-dev\">2.2</a>, not @sec:dev."
+            ),
+            fixed = TRUE
+        )
+        expect_match(md, "**See** chapter 2.2, not \\@sec:dev.", fixed = TRUE)
+        skip_if_no_pandoc()
+        path <- pub_render(doc, "docx", file = withr::local_tempfile(fileext = ".docx"))
+        expect_identical(docx_bad_parts(path), character())
+        expect_identical(docx_ref_fields(docx_xml(path))$result, "2.2")
     })
 
     it("are resolved by LaTeX", {

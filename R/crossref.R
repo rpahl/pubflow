@@ -274,7 +274,8 @@
         }
         before <- rawToChar(bytes[seq_len(first - 1L)])
         Encoding(before) <- "UTF-8"
-        if (grepl("[\\p{L}\\p{N}_@]$", before, perl = TRUE)) {
+        # \z: `$` also matches before a final newline (a footnote "See\n@sec:x")
+        if (grepl("[\\p{L}\\p{N}_@]\\z", before, perl = TRUE)) {
             next
         }
         match <- rawToChar(bytes[first:last])
@@ -381,10 +382,11 @@
 #' Replace the references in the footnotes of a table by markers
 #'
 #' Only the footnote rows recorded by `pub_table()` (after binding or subsetting they
-#' are body rows) hold references; a reference in a label or body cell, or in a
-#' struck-out (Markdown) footnote, stays text. Footnotes are literal text, so a
+#' are body rows) hold references; a reference in a label or body cell stays text. A
 #' reference is found by the escape and word-boundary rule of texts, without Markdown
-#' parsing; the backslash of an escaped reference is dropped, as in texts. The marker
+#' parsing. In literal cells the backslash of an escaped reference is dropped, as in
+#' texts; in Markdown cells the writer's Markdown reader drops it, and struck-out
+#' footnotes keep their text because `pub_strikeout()` escapes the `@`. The marker
 #' holds the reference itself (its id in hex: letters and digits pass every writer's
 #' escaping), so a writer's output (e.g. cached table HTML) stays independent of the
 #' document, and `.insert_table_refs()` resolves the markers in it.
@@ -399,27 +401,28 @@
     }
     notes <- matrix(FALSE, nrow(x), ncol(x))
     notes[.table_rows(x, roles$nNotes)$footnote, ] <- TRUE
-    notes <- notes & !huxtable::markdown(x)
+    isMarkdown <- huxtable::markdown(x)
     if (is.matrix(cells)) {
-        cells[notes] <- .mark_refs(cells[notes])
+        cells[notes] <- .mark_refs(cells[notes], isMarkdown[notes])
         return(cells)
     }
     for (j in which(colSums(notes) > 0L)) {
         rows <- notes[, j]
-        cells[[j]][rows] <- .mark_refs(cells[[j]][rows])
+        cells[[j]][rows] <- .mark_refs(cells[[j]][rows], isMarkdown[rows, j])
     }
     cells
 }
 
-.mark_refs <- function(text) {
+.mark_refs <- function(text, isMarkdown) {
     hits <- which(grepl(.ref_prefix_pattern(), text, perl = TRUE))
-    text[hits] <- vapply(
-        text[hits],
-        \(cell) {
+    text[hits] <- mapply(
+        \(cell, md) {
             whole <- matrix(c(1L, nchar(cell, type = "bytes")), 1L)
-            .replace_refs(cell, whole, .table_ref_marker, unescape = TRUE)
+            .replace_refs(cell, whole, .table_ref_marker, unescape = !md)
         },
-        character(1)
+        text[hits],
+        isMarkdown[hits],
+        USE.NAMES = FALSE
     )
     text
 }
